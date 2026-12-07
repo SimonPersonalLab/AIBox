@@ -23,6 +23,10 @@
   /* 玻璃卡片 */
   .glass { @apply bg-white/[0.03] border border-line rounded-2xl shadow-card; }
   .glass-hover { @apply transition-all duration-200 hover:bg-white/[0.05] hover:border-white/[0.16] hover:-translate-y-0.5; }
+  /* 弹窗面板：实色底（玻璃底叠在遮罩上会透出糊化背景，导致文字发灰发糊） */
+  .modal-panel { @apply border border-line rounded-2xl shadow-card bg-ink-2; }
+  /* 弹窗遮罩 */
+  .modal-mask { @apply absolute inset-0 bg-black/70 backdrop-blur-sm; }
   /* 渐变文字 */
   .text-gradient { background: linear-gradient(92deg, #a5b4fc 0%, #22d3ee 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
   /* 主渐变按钮 */
@@ -105,6 +109,8 @@ html.light .text-faint { color: #8b91a6; }
 /* ---------- 组件类 ---------- */
 html.light .glass { background: rgba(255, 255, 255, 0.82); border-color: rgba(15, 23, 42, 0.08); box-shadow: 0 6px 24px -8px rgba(15, 23, 42, 0.10); }
 html.light .glass-hover:hover { background: #ffffff; border-color: rgba(15, 23, 42, 0.16); }
+html.light .modal-panel { background: #ffffff; border-color: rgba(15, 23, 42, 0.12); box-shadow: 0 16px 48px -12px rgba(15, 23, 42, 0.28); }
+html.light .modal-mask { background: rgba(15, 23, 42, 0.45); }
 html.light .text-gradient { background: linear-gradient(92deg, #4f46e5 0%, #0891b2 100%); }
 html.light .btn-gradient { color: #fff; box-shadow: 0 4px 16px -4px rgba(79, 70, 229, 0.35); }
 html.light .btn-gradient:hover { box-shadow: 0 6px 22px -4px rgba(79, 70, 229, 0.45); }

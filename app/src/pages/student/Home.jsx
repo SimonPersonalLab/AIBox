@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom'
 import {
-  Flame, Target, Bot, Trophy, Lock, CheckCircle2, Play, Zap, Network,
-  ChevronRight, Sparkles, Package, GraduationCap, CalendarDays, Compass, Info,
+  Flame, Target, Trophy, Play, Zap, Network,
+  ChevronRight, Sparkles, Package, GraduationCap, CalendarDays, Compass, Info, FlaskConical,
 } from 'lucide-react'
 import { experiments, me } from '../../data'
 import { coursePack, domains, explore, labs, myWeek, unitById, typeMeta } from '../../knowledge'
@@ -76,7 +76,7 @@ export default function Home() {
         <div className="glass p-5 lg:col-span-2">
           <div className="mb-3.5 flex items-center gap-2">
             <Target size={15} className="text-amber-300" />
-            <h3 className="text-[14.5px] font-bold text-white">本周安排（{coursePack.teacher}下发）</h3>
+            <h3 className="text-[14.5px] font-bold text-white">待办任务（本周 · {coursePack.teacher}下发）</h3>
             <span className="ml-auto text-[11px] text-faint">{myWeek.tip}</span>
           </div>
           <div className="grid gap-2.5 sm:grid-cols-2">
@@ -162,58 +162,30 @@ export default function Home() {
         </div>
       </div>
 
-      {/* ===== 课程包实验链路 ===== */}
-      <div className="mb-3.5 mt-6 flex items-center gap-2">
-        <Bot size={16} className="text-indigo-300" />
-        <h3 className="text-[15px] font-bold text-white">课程包内实验</h3>
-        <span className="text-[12px] text-faint">由 {coursePack.teacher} 从实验库挑选组合 · 与知识单元先修关系自动校验</span>
-      </div>
-      <div className="grid gap-3.5 lg:grid-cols-2">
-        {coursePack.labs.map(no => labs.find(l => l.no === no)).map((l, i) => {
-          const e = expMeta(l.no)
-          const ready = l.requires.every(r => unitById(r).status === 'mastered')
-          return (
-            <div key={l.no} onClick={() => {
-              if (e.st === 'done' && l.no !== 6) return toast('原型演示 L6 完整页面，其余实验页面结构相同')
-              nav(`/student/exp/${l.no}`)
-            }}
-              className="glass glass-hover group cursor-pointer p-5 animate-fade-up" style={{ animationDelay: `${i * 50}ms` }}>
-              <div className="flex gap-4">
-                <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl num text-[15px] font-bold ${e.st === 'done' ? 'bg-emerald-400/10 text-emerald-300 ring-1 ring-inset ring-emerald-400/25' : 'bg-amber-400/10 text-amber-300 ring-1 ring-inset ring-amber-400/25'}`}>
-                  {e.st === 'done' ? <CheckCircle2 size={18} /> : l.no}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-start justify-between gap-2">
-                    <h4 className="text-[14.5px] font-semibold text-white">{l.title}</h4>
-                    <span className={`shrink-0 ${e.st === 'done' ? 'badge-ok' : 'badge-doing'}`}>
-                      {e.st === 'done' ? <><CheckCircle2 size={11} />已完成</> : <><Play size={11} />进行中</>}
-                    </span>
-                  </div>
-                  <p className="mt-1 line-clamp-2 text-[12.5px] leading-relaxed text-mut">{l.desc}</p>
-                  <div className="mt-3 flex flex-wrap items-center gap-1.5">
-                    <span className="text-[10.5px] text-faint">先修</span>
-                    {l.requires.map(r => (
-                      <span key={r} className={`num rounded px-1.5 py-0.5 text-[10px] ${unitById(r).status === 'mastered' ? 'bg-emerald-400/10 text-emerald-300' : 'bg-amber-400/10 text-amber-300'}`}>
-                        {r.replace('u', 'U')}
-                      </span>
-                    ))}
-                    {!ready && <span className="text-[10px] text-amber-300/80">（完成中）</span>}
-                  </div>
-                  <div className="mt-3 flex items-center justify-between border-t border-white/[0.05] pt-3">
-                    <div className="flex items-center gap-3">
-                      <Diff n={l.diff} />
-                      <span className="text-[11px] text-faint">{l.hours} 学时</span>
-                    </div>
-                    <span className="flex items-center gap-2">
-                      {e.st === 'done' && <span className="num text-[12px] text-emerald-300">{e.score} 分</span>}
-                      {e.st !== 'done' && !ready && <span className="badge-locked"><Lock size={10} />先修中</span>}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )
-        })}
+      {/* ===== 实验与资源入口 ===== */}
+      <div className="mt-5 grid gap-3.5 sm:grid-cols-2">
+        <button onClick={() => nav('/student/labs')}
+          className="glass glass-hover group flex items-center gap-4 p-5 text-left">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-cyan-400/10 text-cyan-300 ring-1 ring-inset ring-cyan-400/25">
+            <FlaskConical size={19} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <h4 className="text-[14.5px] font-bold text-white">课程实验</h4>
+            <p className="mt-0.5 text-[12px] text-mut">课程包内 {coursePack.labs.length} 个实验 · 已完成 {me.doneCount} 个 · 任务 / 工作区 / 提交</p>
+          </div>
+          <ChevronRight size={16} className="text-faint transition-transform group-hover:translate-x-0.5" />
+        </button>
+        <button onClick={() => nav('/student/resources')}
+          className="glass glass-hover group flex items-center gap-4 p-5 text-left">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-indigo-400/10 text-indigo-300 ring-1 ring-inset ring-indigo-400/25">
+            <Package size={19} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <h4 className="text-[14.5px] font-bold text-white">课程资源</h4>
+            <p className="mt-0.5 text-[12px] text-mut">实验语料 / 数据集 / 讲解视频 · 与单元实验自动关联</p>
+          </div>
+          <ChevronRight size={16} className="text-faint transition-transform group-hover:translate-x-0.5" />
+        </button>
       </div>
 
       {/* 底部提示 */}

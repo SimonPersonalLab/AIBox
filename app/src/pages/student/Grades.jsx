@@ -1,6 +1,6 @@
-import { Award, TrendingUp, Medal, Target } from 'lucide-react'
+import { Award, TrendingUp, Medal, Target, MessageSquareQuote } from 'lucide-react'
 import { RadarChart, PolarGrid, PolarAngleAxis, Radar, ResponsiveContainer } from 'recharts'
-import { myGrades, radarData } from '../../data'
+import { myComments, myGrades, radarData } from '../../data'
 import { StatCard, chartAxis } from '../../components/ui'
 
 export default function Grades() {
@@ -15,6 +15,7 @@ export default function Grades() {
       </div>
 
       <div className="mt-5 grid gap-4 lg:grid-cols-[1fr_360px]">
+        <div>
         <div className="glass p-5">
           <h3 className="mb-4 text-[15px] font-bold text-white">实验成绩单</h3>
           <div className="space-y-2.5">
@@ -39,6 +40,27 @@ export default function Grades() {
               <span className="text-[11px] text-faint">等待提交</span>
             </div>
           </div>
+        </div>
+
+        {/* 教师评语 */}
+        <div className="glass mt-4 p-5">
+          <div className="mb-3.5 flex items-center gap-2">
+            <MessageSquareQuote size={15} className="text-cyan-300" />
+            <h3 className="text-[15px] font-bold text-white">教师评语</h3>
+            <span className="ml-auto text-[11px] text-faint">每次实验批改后自动同步</span>
+          </div>
+          <div className="space-y-2.5">
+            {myComments.map((c, i) => (
+              <div key={c.code} className="flex gap-3 rounded-xl border border-line bg-white/[0.02] p-3.5 transition-colors hover:border-cyan-400/30">
+                <span className="num h-fit shrink-0 rounded-lg bg-cyan-400/10 px-2 py-1 text-[11.5px] font-bold text-cyan-300 ring-1 ring-inset ring-cyan-400/25">{c.code}</span>
+                <div className="min-w-0">
+                  <p className="text-[12.5px] leading-relaxed text-slate-300">{c.text}</p>
+                  <p className="mt-1.5 text-[10.5px] text-faint">{c.time} · 陈老师</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
         </div>
 
         <div className="glass p-5">

@@ -1,18 +1,24 @@
 import { useMemo, useState } from 'react'
 import {
-  Library, FlaskConical, Clock, Link2, Search, Plus, Eye,
-  BookMarked, Shapes, GraduationCap, Package,
+  Library, FlaskConical, Clock, Link2, Search, Plus, Eye, Upload,
+  BookMarked, Shapes, GraduationCap, Package, PlayCircle, FileText, Database, Send,
 } from 'lucide-react'
 import { domains, labs, templates, typeMeta, units } from '../../knowledge'
+import { myMaterials, resourceTypeMeta } from '../../data'
 import { Diff } from '../../components/ui'
+import { useApp } from '../../context'
 
-const TABS = [
+const INNER_TABS = [
   { key: 'units', label: '知识单元库', icon: Library, total: units.length },
   { key: 'labs', label: '实验库', icon: FlaskConical, total: labs.length },
   { key: 'tpl', label: '官方模板', icon: BookMarked, total: templates.length },
 ]
 
-export default function ContentLibrary() {
+const matIcon = { video: PlayCircle, doc: FileText, data: Database }
+
+export default function Resources() {
+  const { toast } = useApp()
+  const [source, setSource] = useState('box')     // box 盒子自带 | mine 我的
   const [tab, setTab] = useState('units')
   const [dom, setDom] = useState('all')
   const [type, setType] = useState('all')
@@ -28,9 +34,8 @@ export default function ContentLibrary() {
   ), [dom, type, q])
 
   const shownLabs = useMemo(() => labs.filter(l =>
-    (dom === 'all' || l.tags.some(() => true)) &&
-    (!q || l.title.includes(q) || l.tags.some(t => t.includes(q)))
-  ), [dom, q])
+    !q || l.title.includes(q) || l.tags.some(t => t.includes(q))
+  ), [q])
 
   return (
     <div className="animate-fade-up">
@@ -40,57 +45,52 @@ export default function ContentLibrary() {
           <Library size={17} className="text-indigo-300" />
         </span>
         <div>
-          <h2 className="text-[16px] font-bold text-white">内容库</h2>
-          <p className="text-[11.5px] text-faint">最小知识单元 + 项目制实验 · 老师按课堂需要自由组合下发</p>
+          <h2 className="text-[16px] font-bold text-white">教学资源</h2>
+          <p className="text-[11.5px] text-faint">盒子自带的最小知识单元 / 实验 / 模板，叠加老师上传的校本资源</p>
         </div>
         <div className="ml-auto flex items-center gap-2">
-          <button className="btn-ghost"><Plus size={13} /> 新建单元</button>
-          <button className="btn-gradient"><Plus size={13} /> 上传实验</button>
+          <button className="btn-ghost" onClick={() => toast('新建单元向导（演示）')}><Plus size={13} /> 新建单元</button>
+          <button className="btn-gradient" onClick={() => toast('上传到盒子本地存储（演示）')}><Upload size={13} /> 上传资源</button>
         </div>
       </div>
 
-      {/* 三Tab + 筛选 */}
+      {/* 来源切换 */}
       <div className="glass mb-4 flex flex-wrap items-center gap-2.5 p-3.5">
         <div className="seg">
-          {TABS.map(t => (
-            <button key={t.key} className={`seg-item ${tab === t.key ? 'on' : ''}`} onClick={() => setTab(t.key)}>
-              <t.icon size={12} className="mr-1 inline" />{t.label}
-              <b className="num ml-1 opacity-70">{t.total}</b>
-            </button>
-          ))}
+          <button className={`seg-item ${source === 'box' ? 'on' : ''}`} onClick={() => setSource('box')}>
+            <Package size={12} className="mr-1 inline" />盒子自带
+            <b className="num ml-1 opacity-70">{units.length + labs.length + templates.length}</b>
+          </button>
+          <button className={`seg-item ${source === 'mine' ? 'on' : ''}`} onClick={() => setSource('mine')}>
+            <Upload size={12} className="mr-1 inline" />我的
+            <b className="num ml-1 opacity-70">{myMaterials.length}</b>
+          </button>
         </div>
-        {tab !== 'tpl' && (
+
+        {source === 'box' ? (
           <>
-            <div className="relative">
-              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-faint" />
-              <input className="input w-44 pl-8" placeholder="搜索标题 / 标签…" value={q} onChange={e => setQ(e.target.value)} />
+            <div className="seg">
+              {INNER_TABS.map(t => (
+                <button key={t.key} className={`seg-item ${tab === t.key ? 'on' : ''}`} onClick={() => setTab(t.key)}>
+                  <t.icon size={12} className="mr-1 inline" />{t.label}
+                  <b className="num ml-1 opacity-70">{t.total}</b>
+                </button>
+              ))}
             </div>
-            {tab === 'units' && (
-              <div className="seg">
-                <button className={`seg-item ${dom === 'all' ? 'on' : ''}`} onClick={() => setDom('all')}>全部领域</button>
-                {domains.map(d => (
-                  <button key={d.key} className={`seg-item ${dom === d.key ? 'on' : ''}`} onClick={() => setDom(d.key)}>
-                    <span className="mr-1 inline-block h-1.5 w-1.5 rounded-full align-middle" style={{ background: d.color }} />{d.name}
-                  </button>
-                ))}
-              </div>
-            )}
-            {tab === 'units' && (
-              <div className="seg">
-                {['all', ...Object.keys(typeMeta)].map(t => (
-                  <button key={t} className={`seg-item ${type === t ? 'on' : ''}`} onClick={() => setType(t)}>
-                    {t === 'all' ? '全部类型' : typeMeta[t].label}
-                  </button>
-                ))}
+            {tab !== 'tpl' && (
+              <div className="relative ml-auto">
+                <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-faint" />
+                <input className="input w-44 pl-8" placeholder="搜索标题 / 标签…" value={q} onChange={e => setQ(e.target.value)} />
               </div>
             )}
           </>
+        ) : (
+          <span className="ml-auto text-[12px] text-faint">存储于盒子本地 · 学生端仅可见已下发资源</span>
         )}
-        {tab !== 'tpl' && <span className="text-[12px] text-faint">{tab === 'units' ? shownUnits.length : shownLabs.length} 项</span>}
       </div>
 
-      {/* ===== 知识单元库 ===== */}
-      {tab === 'units' && (
+      {/* ===== 盒子自带 ===== */}
+      {source === 'box' && tab === 'units' && (
         <div className="grid gap-3.5 md:grid-cols-2 xl:grid-cols-3">
           {shownUnits.map((u, i) => {
             const d = domains.find(x => x.key === u.dom)
@@ -112,7 +112,6 @@ export default function ContentLibrary() {
                   </div>
                   <button className="rounded-lg p-1.5 text-faint hover:bg-white/5 hover:text-indigo-300"><Eye size={13} /></button>
                 </div>
-                {/* 依赖 */}
                 <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-white/[0.05] pt-3">
                   <span className="flex items-center gap-1 text-[10.5px] text-faint"><Link2 size={10} />前置</span>
                   {u.deps.length === 0
@@ -121,7 +120,6 @@ export default function ContentLibrary() {
                       <span key={dep} className="num rounded bg-white/[0.05] px-1.5 py-0.5 text-[10px] text-mut">{dep.replace('u', 'U')}</span>
                     ))}
                 </div>
-                {/* 被实验引用 */}
                 <div className="mt-2 flex flex-wrap items-center gap-1.5">
                   <span className="flex items-center gap-1 text-[10.5px] text-faint"><FlaskConical size={10} />支撑实验</span>
                   {refs.length === 0
@@ -134,8 +132,7 @@ export default function ContentLibrary() {
         </div>
       )}
 
-      {/* ===== 实验库 ===== */}
-      {tab === 'labs' && (
+      {source === 'box' && tab === 'labs' && (
         <div className="grid gap-3.5 lg:grid-cols-2">
           {shownLabs.map((l, i) => {
             const reqUnits = l.requires.map(r => units.find(u => u.id === r))
@@ -173,8 +170,7 @@ export default function ContentLibrary() {
         </div>
       )}
 
-      {/* ===== 官方模板 ===== */}
-      {tab === 'tpl' && (
+      {source === 'box' && tab === 'tpl' && (
         <div className="grid gap-3.5 lg:grid-cols-3">
           {templates.map((t, i) => (
             <div key={t.name} className="glass glass-hover animate-fade-up p-5" style={{ animationDelay: `${i * 50}ms` }}>
@@ -190,16 +186,58 @@ export default function ContentLibrary() {
                 <div><b className="num text-[17px] text-white">{t.units}</b><div className="mt-0.5 text-[10.5px] text-faint">知识单元</div></div>
                 <div><b className="num text-[17px] text-white">{t.labs}</b><div className="mt-0.5 text-[10.5px] text-faint">实验</div></div>
               </div>
-              <button className="btn-ghost mt-4 w-full justify-center"><Package size={13} /> 用此模板建课程包</button>
+              <button className="btn-ghost mt-4 w-full justify-center" onClick={() => toast('已跳转到课程编排（演示）')}><Package size={13} /> 用此模板建课程包</button>
             </div>
           ))}
+        </div>
+      )}
+
+      {/* ===== 我的 ===== */}
+      {source === 'mine' && (
+        <div className="grid gap-3.5 md:grid-cols-2 xl:grid-cols-3">
+          {myMaterials.map((m, i) => {
+            const meta = resourceTypeMeta[m.type]
+            const Icon = matIcon[m.type] ?? FileText
+            return (
+              <div key={m.title} className="glass glass-hover animate-fade-up p-4" style={{ animationDelay: `${i * 40}ms` }}>
+                <div className="flex items-start gap-3">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
+                    style={{ background: `${meta.color}1a`, color: meta.color, boxShadow: `inset 0 0 0 1px ${meta.color}44` }}>
+                    <Icon size={17} />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <h4 className="truncate text-[13.5px] font-semibold text-white">{m.title}</h4>
+                    <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[10.5px] text-faint">
+                      <span className={meta.cls}>{meta.label}</span>
+                      <span className="num">{m.size}</span>
+                      <span>{m.time}</span>
+                    </div>
+                  </div>
+                </div>
+                <div className="mt-3 flex items-center justify-between border-t border-white/[0.05] pt-3">
+                  <span className={`rounded px-2 py-0.5 text-[10.5px] ${m.used.includes('已下发') ? 'bg-emerald-400/10 text-emerald-300' : m.used.includes('仅教师') ? 'bg-white/[0.05] text-faint' : 'bg-amber-400/10 text-amber-300'}`}>{m.used}</span>
+                  <span className="flex gap-1">
+                    <button className="rounded-lg p-1.5 text-faint hover:bg-white/5 hover:text-indigo-300" title="预览" onClick={() => toast(`预览「${m.title}」（演示）`)}><Eye size={13} /></button>
+                    <button className="rounded-lg p-1.5 text-faint hover:bg-white/5 hover:text-cyan-300" title="下发到学生端" onClick={() => toast(`「${m.title}」已下发到班级资源页（演示）`)}><Send size={13} /></button>
+                  </span>
+                </div>
+              </div>
+            )
+          })}
+          {/* 上传占位卡 */}
+          <button className="glass glass-hover flex min-h-[120px] flex-col items-center justify-center gap-2 border-dashed p-4 text-faint transition-colors hover:border-indigo-400/40 hover:text-indigo-300"
+            onClick={() => toast('支持拖拽上传 PDF / XLSX / MP4 / ZIP（演示）')}>
+            <Upload size={22} />
+            <span className="text-[12.5px]">上传资源（PDF / 表格 / 视频 / 压缩包）</span>
+            <span className="text-[10.5px] text-faint">存储在盒子本地 · 选择性下发到学生端</span>
+          </button>
         </div>
       )}
 
       {/* 底部说明 */}
       <div className="glass mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 p-4 text-[12px] text-mut">
         <span className="flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> 组合时自动校验依赖：选了实验，先修单元会被提示一并加入</span>
-        <span className="text-faint">内容库持续扩充：老师可提交自制单元/实验，审核后进入校本库</span>
+        <span className="text-faint">老师可提交自制单元/实验，审核后进入校本库</span>
       </div>
     </div>
   )

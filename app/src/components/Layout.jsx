@@ -1,32 +1,30 @@
 import { useState, useEffect } from 'react'
 import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom'
 import {
-  Box, GraduationCap, Presentation, Home, BookOpen, Bot, FlaskConical, Award,
-  Users, Activity, ShieldAlert, Route, Settings, NotebookPen, ChevronLeft, Sparkles, Coins,
-  Network, Library, Blocks, Sun, Moon,
+  Box, GraduationCap, Presentation, Award, Bot, FlaskConical,
+  Users, Activity, Settings, ChevronLeft, Sparkles, Coins,
+  Network, Library, Blocks, Sun, Moon, ListTodo, FolderOpen, PenLine, TrendingDown,
 } from 'lucide-react'
 import { useApp } from '../context'
 import { Avatar } from './ui'
 
 const studentNav = [
-  { to: '/student', end: true, icon: Home, label: '课程首页', group: '我的学习' },
+  { to: '/student', end: true, icon: ListTodo, label: '学习任务', group: '学习内容' },
   { to: '/student/map', icon: Network, label: '知识地图' },
-  { to: '/student/exp/6', icon: BookOpen, label: '实验 L6 · 知识中枢' },
-  { to: '/student/editor', icon: Bot, label: 'Agent 编辑器' },
-  { to: '/student/grades', icon: Award, label: '我的成绩', group: '工具' },
-  { to: '/student/jupyter', icon: FlaskConical, label: 'Jupyter 沙箱', soon: true },
+  { to: '/student/resources', icon: FolderOpen, label: '课程资源' },
+  { to: '/student/labs', icon: FlaskConical, label: '课程实验', group: '动手实践' },
+  { to: '/student/editor', icon: Bot, label: '我的智能体' },
+  { to: '/student/grades', icon: Award, label: '成绩与评语', group: '反馈评价' },
 ]
 
 const teacherNav = [
-  { to: '/teacher', end: true, icon: Activity, label: '班级总览', group: '教学驾驶舱' },
-  { to: '/teacher/monitor', icon: Users, label: '实时监控', live: true },
-  { to: '/teacher/supervision', icon: ShieldAlert, label: '预警中心', badge: 5 },
-  { to: '/teacher/library', icon: Library, label: '内容库', group: '课程设计' },
+  { to: '/teacher', end: true, icon: Activity, label: '课堂总览', group: '教学内容', live: true },
+  { to: '/teacher/resources', icon: Library, label: '教学资源' },
   { to: '/teacher/builder', icon: Blocks, label: '课程编排' },
-  { to: '/teacher/trajectory/wang', icon: Route, label: '学生轨迹', group: '教学管理' },
-  { to: '/teacher/students', icon: NotebookPen, label: '学生管理' },
-  { to: '/teacher/gradebook', icon: Award, label: '成绩册' },
-  { to: '/teacher/settings', icon: Settings, label: '课程设置', group: '配置' },
+  { to: '/teacher/grading', icon: PenLine, label: '实验批改', group: '作业批改', badge: 16 },
+  { to: '/teacher/mistakes', icon: TrendingDown, label: '常错分析' },
+  { to: '/teacher/gradebook', icon: Award, label: '成绩管理', group: '学情评价' },
+  { to: '/teacher/profile', icon: Users, label: '学生画像' },
 ]
 
 export default function Layout() {
@@ -115,6 +113,14 @@ export default function Layout() {
                 <div className="flex items-center gap-1.5 text-[12px] font-semibold text-indigo-200"><Sparkles size={12} /> 原型演示模式</div>
                 <p className="mt-1 text-[11px] leading-relaxed text-mut">所有数据为虚构演示数据，顶部可随时切换双视角。</p>
               </div>
+            )}
+            {!isStudent && (
+              <NavLink to="/teacher/settings" title="课程设置"
+                className={({ isActive }) => `mb-0.5 flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] transition-all
+                  ${isActive ? 'bg-white/[0.06] font-semibold text-white' : 'text-mut hover:bg-white/[0.04] hover:text-slate-200'}`}>
+                <Settings size={16} />
+                {!collapsed && <span className="truncate">课程设置</span>}
+              </NavLink>
             )}
             <button onClick={() => setCollapsed(c => !c)}
               className="flex w-full items-center justify-center gap-1 rounded-xl py-2 text-[11.5px] text-faint transition-colors hover:bg-white/[0.04] hover:text-slate-300">
