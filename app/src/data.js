@@ -218,3 +218,60 @@ export const radarData = [
   { dim: '提示工程', v: 88 }, { dim: '数据分析', v: 82 }, { dim: '模型应用', v: 76 },
   { dim: 'Agent 开发', v: 84 }, { dim: '风险意识', v: 90 }, { dim: '协作表达', v: 79 },
 ]
+
+/* ---------- 学生端：课程资源（视频 / 文档 / 数据 / 代码） ---------- */
+export const resourceTypeMeta = {
+  video: { label: '视频', cls: 'badge-pri', color: '#818cf8' },
+  doc: { label: '文档', cls: 'badge-info', color: '#22d3ee' },
+  data: { label: '数据', cls: 'badge-ok', color: '#34d399' },
+  code: { label: '代码', cls: 'badge-doing', color: '#fbbf24' },
+}
+
+export const resources = [
+  { id: 1, type: 'video', title: '大模型是如何「说话」的：下一词预测原理', meta: '12:36 · 1080P', from: '官方', rel: 'U2 大模型工作原理速览', desc: '动画演示 Token 预测、采样温度与 Top-p 的关系。' },
+  { id: 2, type: 'video', title: 'RAG 检索增强生成：从分段到引用全流程', meta: '18:02 · 1080P', from: '官方', rel: 'U14 / L6', desc: '配套 L6 实验的原理讲解，含分段策略演示。' },
+  { id: 3, type: 'video', title: 'Function Call 实操：让模型调用你的函数', meta: '15:47 · 720P', from: '官方', rel: 'U18 / L7', desc: '四步调用流程逐步拆解，含失败重试示例。' },
+  { id: 4, type: 'doc', title: '《腾达科技员工手册 v3》.pdf', meta: 'PDF · 2.4MB · 26 页', from: '陈老师上传', rel: 'L6 实验语料', desc: 'L6 实验知识库语料，注意 §4.2 假期管理章节。' },
+  { id: 5, type: 'doc', title: '提示工程速查手册（Cheatsheet）.pdf', meta: 'PDF · 860KB', from: '官方', rel: 'U5-U7', desc: '角色/约束/格式三段式模板 + 常用反例对照。' },
+  { id: 6, type: 'doc', title: 'AI 伦理与风险案例集（经管版）.pdf', meta: 'PDF · 1.8MB', from: '官方', rel: 'U4 / U20', desc: '信贷歧视、数据泄露等 12 个经管场景案例。' },
+  { id: 7, type: 'data', title: '连锁门店销售数据（已弄脏）.xlsx', meta: 'XLSX · 860KB · 12,483 行', from: '官方', rel: 'L2 实验数据集', desc: '含缺失/重复/异常值/口径不一四类问题。' },
+  { id: 8, type: 'data', title: '电商用户行为与 RFM 明细.csv', meta: 'CSV · 3.2MB · 10,000 行', from: '官方', rel: 'L4 实验数据集', desc: '近 180 天订单流水，含用户 ID/金额/时间。' },
+  { id: 9, type: 'data', title: '信贷申请样本（脱敏）.csv', meta: 'CSV · 1.1MB', from: '官方', rel: 'L5 实验数据集', desc: '含 23 个特征与违约标签，已脱敏。' },
+  { id: 10, type: 'code', title: 'L6 参考骨架：Qdrant 入库脚本.py', meta: 'PY · 96 行', from: '官方', rel: 'L6 步骤1', desc: '分段 → 向量化 → 入库的最小可运行骨架。' },
+  { id: 11, type: 'code', title: '混合检索调优实验模板.ipynb', meta: 'IPYNB · 15 节', from: '官方', rel: 'U15 / L6 步骤2', desc: '参数网格已预置，填空即可完成对比实验。' },
+  { id: 12, type: 'code', title: '评分表自动汇总脚本.py', meta: 'PY · 41 行', from: '陈老师上传', rel: '全实验通用', desc: '把各步骤测试记录汇总成提交报告表格。' },
+]
+
+/* ---------- 学生端：教师评语 ---------- */
+export const myComments = [
+  { code: 'L5', time: '第 5 周', text: '阈值权衡分析写得很好，把误伤成本量化到了每户损失，这正是风控思维。公平性审计部分再补充特征相关性即可更完整。' },
+  { code: 'L4', time: '第 4 周', text: '客群命名很有业务感（「价格敏感囤货党」），ROI 测算逻辑清晰。注意券面策略要考虑预算约束。' },
+  { code: 'L3', time: '第 3 周', text: 'MAPE 13.2% 达标。补货建议建议区分长尾 SKU 与爆品分别给安全库存，目前的统一系数偏保守。' },
+  { code: 'L2', time: '第 2 周', text: '清洗流水线完整，三处经营异常全部定位正确。看板配色建议突出同比而非绝对值。' },
+  { code: 'L1', time: '第 1 周', text: '三种提示策略的对比维度设计合理，Prompt 资产库分类清晰。开个好头，继续保持。' },
+]
+
+/* ---------- 教师端：我的教学资源 ---------- */
+export const myMaterials = [
+  { title: '《腾达科技员工手册 v3》.pdf', type: 'doc', size: '2.4MB', time: '3 天前上传', used: 'L6 语料 · 已下发' },
+  { title: '门店销售脏数据（强化版）.xlsx', type: 'data', size: '1.2MB', time: '1 周前上传', used: 'L2 数据集 · 已下发' },
+  { title: '行业研究简报评分细则.pdf', type: 'doc', size: '310KB', time: '2 周前上传', used: 'L1 评分表 · 已下发' },
+  { title: 'Function Call 课堂演示.mp4', type: 'video', size: '128MB', time: '3 周前上传', used: 'U18 导学素材 · 未下发' },
+  { title: '历届优秀 L6 提交（脱敏）.zip', type: 'data', size: '8.6MB', time: '上月上传', used: '范例库 · 仅教师可见' },
+]
+
+/* ---------- 教师端：常错分析 ---------- */
+export const commonErrors = [
+  { exp: 'L6', step: '步骤 2 · 混合检索调优', err: '只开向量检索，未加关键词加权，条款编号类问题漏检', count: 14, rate: '70%', tip: '讲评重点：混合检索的适用题型' },
+  { exp: 'L5', step: '阈值决策', err: '只看准确率，忽略误伤好客户与放过坏客户的成本不对称', count: 11, rate: '55%', tip: '结合混淆矩阵成本再讲一次' },
+  { exp: 'L6', step: '步骤 3 · 拒答边界测试', err: '拒答指令只有约束没有兜底，边界模糊题仍编造答案', count: 9, rate: '45%', tip: '强调「约束 + 兜底」缺一不可' },
+  { exp: 'L3', step: 'MAPE 评估', err: '用全体数据训练并评估，未留出测试集导致虚高', count: 8, rate: '40%', tip: '数据泄漏专题 5 分钟微课' },
+  { exp: 'L1', step: 'Few-shot 构造', err: '示例格式与目标任务格式不一致，模型学到错误模式', count: 7, rate: '35%', tip: '展示格式对齐前后对比' },
+]
+
+export const stepErrors = [
+  { step: '语料入库', 错误人次: 4 },
+  { step: '检索调优', 错误人次: 14 },
+  { step: '拒答测试', 错误人次: 9 },
+  { step: '对照实验', 错误人次: 3 },
+]

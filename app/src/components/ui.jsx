@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { createPortal } from 'react-dom'
 
 /* 环形进度 */
 export function Ring({ pct = 0, size = 92, stroke = 8, label, sub }) {
@@ -97,10 +98,11 @@ export function Modal({ open, onClose, title, icon: Icon, children, width = 'max
     return () => window.removeEventListener('keydown', fn)
   }, [onClose])
   if (!open) return null
-  return (
+  /* Portal 到 body：避免受页面 transform 祖先影响，保证 fixed 定位相对视口居中 */
+  return createPortal(
     <div className="fixed inset-0 z-[90] flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} />
-      <div className={`glass relative w-full ${width} animate-fade-up p-5`}>
+      <div className="modal-mask" onClick={onClose} />
+      <div className={`modal-panel relative w-full ${width} max-h-[86vh] animate-fade-up overflow-y-auto p-5`}>
         <div className="mb-4 flex items-center gap-2">
           {Icon && <Icon size={16} className="text-indigo-300" />}
           <h3 className="text-[15px] font-bold text-white">{title}</h3>
@@ -108,7 +110,8 @@ export function Modal({ open, onClose, title, icon: Icon, children, width = 'max
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 
