@@ -1,0 +1,12 @@
+# dependencies & build output
+node_modules/
+app/dist/
+
+# OS / editor / tooling
+.DS_Store
+.claude/
+.playwright-mcp/
+
+# dev-time screenshots at repo root
+/shot-*.png
+/login.png

@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI教学盒子 · 产品原型演示</title>
+<style>
+  :root{
+    --primary:#4f46e5; --primary-light:#eef2ff; --primary-dark:#4338ca;
+    --bg:#f4f5fa; --card:#ffffff; --border:#e5e7eb;
+    --text:#1f2937; --muted:#6b7280; --faint:#9ca3af;
+    --green:#10b981; --green-bg:#ecfdf5; --amber:#f59e0b; --amber-bg:#fffbeb;
+    --red:#ef4444; --red-bg:#fef2f2; --blue:#3b82f6; --blue-bg:#eff6ff;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    background:var(--bg); color:var(--text); font-size:14px;
+  }
+  button{font-family:inherit;cursor:pointer;}
+  input,select,textarea{font-family:inherit;font-size:14px;}
+
+  /* ============ 通用 ============ */
+  .badge{display:inline-flex;align-items:center;gap:4px;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:500;}
+  .badge.done{background:var(--green-bg);color:var(--green);}
+  .badge.doing{background:var(--amber-bg);color:var(--amber);}
+  .badge.locked{background:#f3f4f6;color:var(--faint);}
+  .badge.online{background:var(--green-bg);color:var(--green);}
+  .badge.offline{background:#f3f4f6;color:var(--faint);}
+  .badge.refuse{background:var(--red-bg);color:var(--red);}
+  .badge.cite{background:var(--blue-bg);color:var(--blue);}
+  .progress{height:8px;background:#eef0f6;border-radius:99px;overflow:hidden;}
+  .progress i{display:block;height:100%;background:var(--primary);border-radius:99px;}
+  .btn{padding:8px 18px;border-radius:8px;border:1px solid var(--border);background:#fff;font-size:14px;transition:.15s;}
+  .btn:hover{border-color:var(--primary);color:var(--primary);}
+  .btn-primary{background:var(--primary);border-color:var(--primary);color:#fff;}
+  .btn-primary:hover{background:var(--primary-dark);color:#fff;}
+  .card{background:var(--card);border-radius:12px;padding:20px;box-shadow:0 1px 3px rgba(16,24,40,.06);}
+  .muted{color:var(--muted);} .small{font-size:12px;}
+  .toast{position:fixed;top:70px;left:50%;transform:translateX(-50%) translateY(-20px);background:#111827;color:#fff;padding:10px 22px;border-radius:8px;font-size:13px;opacity:0;pointer-events:none;transition:.3s;z-index:99;}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+  /* ============ 登录页 ============ */
+  #view-login{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    background:linear-gradient(160deg,#eef2ff 0%,#f8fafc 45%,#ecfdf5 100%);padding:30px;}
+  .login-card{width:420px;max-width:94vw;background:#fff;border-radius:16px;padding:36px 34px;box-shadow:0 10px 40px rgba(79,70,229,.10);}
+  .login-logo{width:52px;height:52px;border-radius:14px;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-size:24px;margin:0 auto 14px;}
+  .login-card h1{font-size:20px;text-align:center;}
+  .login-card .sub{text-align:center;color:var(--muted);font-size:13px;margin:6px 0 24px;}
+  .login-field{margin-bottom:14px;}
+  .login-field label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px;}
+  .login-field input{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:8px;outline:none;}
+  .login-field input:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-light);}
+  .role-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:18px 0 8px;}
+  .role-btn{padding:14px 8px;border-radius:10px;border:1.5px solid var(--border);background:#fff;text-align:center;transition:.15s;}
+  .role-btn:hover{border-color:var(--primary);}
+  .role-btn.sel{border-color:var(--primary);background:var(--primary-light);}
+  .role-btn .ico{font-size:22px;}
+  .role-btn .t{font-weight:600;margin-top:4px;}
+  .role-btn .d{font-size:12px;color:var(--muted);}
+  #login-btn{width:100%;padding:12px;border:none;border-radius:10px;background:var(--primary);color:#fff;font-size:15px;font-weight:600;margin-top:10px;}
+  #login-btn:hover{background:var(--primary-dark);}
+  .arch{margin-top:28px;width:760px;max-width:96vw;background:#ffffffcc;border:1px solid var(--border);border-radius:14px;padding:18px 22px;}
+  .arch h3{font-size:13px;color:var(--muted);font-weight:600;margin-bottom:14px;text-align:center;}
+  .arch-flow{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;}
+  .arch-box{border:1.5px solid var(--border);border-radius:10px;padding:8px 12px;background:#fff;font-size:12px;text-align:center;}
+  .arch-box b{display:block;font-size:13px;}
+  .arch-box.cloud{border-color:#93c5fd;background:var(--blue-bg);}
+  .arch-box .items{color:var(--muted);margin-top:4px;line-height:1.7;}
+  .arch-arrow{color:var(--faint);font-size:12px;text-align:center;line-height:1.4;}
+  .arch-arrow b{color:var(--text);}
+
+  /* ============ 应用外壳 ============ */
+  #app{display:none;}
+  header.topbar{height:56px;background:#fff;border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 20px;position:sticky;top:0;z-index:20;}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;}
+  .brand .cube{width:30px;height:30px;border-radius:8px;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px;}
+  .brand .course{font-weight:400;color:var(--muted);font-size:13px;border-left:1px solid var(--border);padding-left:10px;margin-left:2px;}
+  .demo-switch{margin-left:auto;display:flex;background:#f3f4f6;border-radius:8px;padding:3px;}
+  .demo-switch button{border:none;background:transparent;padding:5px 16px;border-radius:6px;font-size:13px;color:var(--muted);}
+  .demo-switch button.on{background:#fff;color:var(--primary);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08);}
+  .user-chip{display:flex;align-items:center;gap:8px;margin-left:16px;}
+  .avatar{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#818cf8,#4f46e5);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;}
+  .layout{display:flex;min-height:calc(100vh - 56px);}
+  aside{width:210px;background:#fff;border-right:1px solid var(--border);padding:14px 10px;flex-shrink:0;}
+  .nav-item{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:8px;color:var(--muted);cursor:pointer;margin-bottom:4px;font-size:14px;}
+  .nav-item:hover{background:#f6f7fb;color:var(--text);}
+  .nav-item.on{background:var(--primary-light);color:var(--primary);font-weight:600;}
+  .nav-group{font-size:12px;color:var(--faint);padding:14px 14px 6px;}
+  main{flex:1;padding:22px 26px;max-width:1180px;}
+  .demo-banner{background:linear-gradient(90deg,var(--primary-light),#ecfdf5);border:1px solid #c7d2fe;color:#4338ca;border-radius:10px;padding:9px 16px;font-size:13px;margin-bottom:18px;}
+  .view{display:none;} .view.on{display:block;}
+
+  /* ============ 课程首页 ============ */
+  .hero{background:linear-gradient(120deg,#4f46e5,#7c3aed 55%,#0ea5e9);border-radius:14px;color:#fff;padding:26px 30px;margin-bottom:20px;}
+  .hero h2{font-size:20px;margin-bottom:6px;}
+  .hero p{opacity:.85;font-size:13px;}
+  .hero .meta{display:flex;gap:26px;margin-top:16px;}
+  .hero .meta div b{font-size:18px;display:block;}
+  .hero .meta div span{font-size:12px;opacity:.75;}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px;}
+  .stat{background:#fff;border-radius:12px;padding:16px 18px;box-shadow:0 1px 3px rgba(16,24,40,.06);}
+  .stat .k{font-size:12px;color:var(--muted);}
+  .stat .v{font-size:22px;font-weight:700;margin-top:4px;}
+  .stat .v small{font-size:12px;color:var(--faint);font-weight:400;}
+  .exp-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;}
+  .exp-card{background:#fff;border-radius:12px;padding:18px 20px;box-shadow:0 1px 3px rgba(16,24,40,.06);display:flex;gap:14px;align-items:flex-start;cursor:pointer;transition:.15s;border:1.5px solid transparent;}
+  .exp-card:hover{border-color:var(--primary);}
+  .exp-no{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;flex-shrink:0;}
+  .exp-no.done{background:var(--green-bg);color:var(--green);}
+  .exp-no.doing{background:var(--amber-bg);color:var(--amber);}
+  .exp-no.locked{background:#f3f4f6;color:var(--faint);}
+  .exp-card h4{font-size:15px;margin-bottom:3px;}
+  .exp-card .desc{color:var(--muted);font-size:12.5px;line-height:1.6;margin-bottom:8px;}
+  .exp-card .foot{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--faint);}
+  .section-title{font-size:16px;font-weight:700;margin:4px 0 14px;display:flex;align-items:center;gap:8px;}
+
+  /* ============ 实验详情 ============ */
+  .breadcrumb{color:var(--muted);font-size:13px;margin-bottom:14px;}
+  .breadcrumb b{color:var(--text);}
+  .exp-detail{display:grid;grid-template-columns:1fr 340px;gap:16px;align-items:start;}
+  .step-list{margin-top:14px;}
+  .step{display:flex;gap:14px;padding:13px 0;border-bottom:1px dashed var(--border);}
+  .step:last-child{border-bottom:none;}
+  .step .n{width:26px;height:26px;border-radius:50%;background:var(--primary-light);color:var(--primary);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0;}
+  .step .n.ok{background:var(--green-bg);color:var(--green);}
+  .step h5{font-size:14px;margin-bottom:3px;}
+  .step p{color:var(--muted);font-size:12.5px;line-height:1.6;}
+  .chip-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;}
+  .chip{border:1px solid var(--border);background:#fafbfd;border-radius:8px;padding:6px 12px;font-size:12.5px;cursor:pointer;}
+  .chip:hover{border-color:var(--primary);color:var(--primary);}
+  .chip b{color:var(--primary);}
+  /* AI 助教 */
+  .ai-panel{position:sticky;top:78px;}
+  .ai-head{display:flex;align-items:center;gap:10px;margin-bottom:12px;}
+  .ai-ava{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#f59e0b,#ef4444);color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px;}
+  .ai-head b{font-size:14px;} .ai-head .small{display:block;}
+  .ai-mode{font-size:11.5px;padding:2px 8px;border-radius:6px;margin-left:auto;}
+  .ai-mode.guide{background:var(--amber-bg);color:var(--amber);}
+  .ai-mode.full{background:var(--green-bg);color:var(--green);}
+  .chat-box{height:380px;overflow-y:auto;background:#fafbfd;border:1px solid var(--border);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:12px;}
+  .msg{display:flex;gap:8px;}
+  .msg .who{width:26px;height:26px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:13px;color:#fff;}
+  .msg.user .who{background:#64748b;}
+  .msg.ai .who{background:linear-gradient(135deg,#f59e0b,#ef4444);}
+  .msg .bubble{background:#fff;border:1px solid var(--border);border-radius:10px;padding:9px 12px;font-size:13px;line-height:1.7;max-width:86%;}
+  .msg.user .bubble{background:var(--primary-light);border-color:#dbe3ff;}
+  .msg.ai .bubble{background:#fffdf5;border-color:#fde68a;}
+  .chat-input{display:flex;gap:8px;margin-top:10px;}
+  .chat-input input{flex:1;padding:9px 12px;border:1px solid var(--border);border-radius:8px;outline:none;}
+  .chat-input button{padding:9px 16px;border:none;border-radius:8px;background:var(--primary);color:#fff;}
+  .qk{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;}
+  .qk button{font-size:12px;border:1px solid var(--border);background:#fff;border-radius:99px;padding:4px 12px;color:var(--muted);}
+  .qk button:hover{border-color:var(--amber);color:var(--amber);}
+
+  /* ============ Agent 编辑器 ============ */
+  .editor-wrap{display:grid;grid-template-columns:1fr 300px;gap:14px;}
+  .canvas-outer{background:#fff;border-radius:12px;box-shadow:0 1px 3px rgba(16,24,40,.06);padding:0;overflow:hidden;}
+  .canvas-toolbar{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--border);}
+  .canvas-toolbar b{font-size:14px;}
+  .canvas{position:relative;height:430px;
+    background-image:radial-gradient(#e2e6f0 1px,transparent 1px);background-size:22px 22px;overflow:auto;}
+  .canvas-inner{position:relative;width:900px;height:470px;}
+  .canvas svg{position:absolute;left:0;top:0;pointer-events:none;}
+  .node{position:absolute;width:130px;background:#fff;border:1.5px solid var(--border);border-radius:10px;padding:9px 10px;cursor:pointer;transition:.12s;box-shadow:0 2px 5px rgba(16,24,40,.07);}
+  .node:hover{border-color:#a5b4fc;}
+  .node.sel{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-light);}
+  .node .nt{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;}
+  .node .ns{font-size:11px;color:var(--faint);margin-top:3px;}
+  .node.start,.node.end{border-radius:99px;text-align:center;width:88px;}
+  .node.kb{border-color:#60a5fa;} .node.kb .nt{color:#2563eb;}
+  .node.llm{border-color:#8b5cf6;} .node.llm .nt{color:#7c3aed;}
+  .node.human{border-color:#f59e0b;} .node.human .nt{color:#d97706;}
+  .run-btn{margin-left:auto;background:var(--green);color:#fff;border:none;border-radius:8px;padding:7px 18px;font-weight:600;}
+  .run-btn:hover{background:#059669;}
+  .config-panel{background:#fff;border-radius:12px;box-shadow:0 1px 3px rgba(16,24,40,.06);padding:16px;height:100%;}
+  .config-panel h4{font-size:14px;padding-bottom:10px;border-bottom:1px solid var(--border);margin-bottom:12px;display:flex;align-items:center;gap:8px;}
+  .cfg-row{margin-bottom:12px;}
+  .cfg-row label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px;}
+  .cfg-row input,.cfg-row select,.cfg-row textarea{width:100%;padding:7px 9px;border:1px solid var(--border);border-radius:7px;outline:none;font-size:13px;}
+  .cfg-row textarea{resize:vertical;line-height:1.6;}
+  .cfg-row .hint{font-size:11px;color:var(--faint);margin-top:4px;line-height:1.5;}
+  .editor-bottom{margin-top:14px;display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  .test-panel,.trace-panel{background:#fff;border-radius:12px;box-shadow:0 1px 3px rgba(16,24,40,.06);padding:16px;}
+  .panel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+  .panel-head b{font-size:14px;}
+  .retrieval{background:var(--blue-bg);border:1px dashed #93c5fd;border-radius:8px;padding:8px 10px;font-size:12px;color:#1d4ed8;line-height:1.7;margin:8px 0;}
+  .token-tag{font-size:11px;color:var(--faint);text-align:right;margin-top:6px;}
+  sup{color:var(--blue);font-weight:700;}
+  .trace-item{padding:10px 0;border-bottom:1px dashed var(--border);font-size:12.5px;}
+  .trace-item:last-child{border:none;}
+  .trace-item .tt{display:flex;justify-content:space-between;margin-bottom:4px;}
+  .trace-item .tt b{font-size:13px;}
+  .trace-item .tt span{color:var(--faint);font-size:11.5px;}
+  .trace-item p{color:var(--muted);line-height:1.6;}
+
+  /* ============ 教师端 ============ */
+  table{width:100%;border-collapse:collapse;font-size:13px;}
+  th{color:var(--muted);font-weight:500;text-align:left;padding:10px 12px;border-bottom:1px solid var(--border);font-size:12.5px;white-space:nowrap;}
+  td{padding:11px 12px;border-bottom:1px solid #f1f2f6;white-space:nowrap;}
+  tr.clickable{cursor:pointer;} tr.clickable:hover td{background:#f8f9fe;}
+  .mini-bar{width:90px;height:6px;background:#eef0f6;border-radius:99px;display:inline-block;vertical-align:middle;margin-right:8px;overflow:hidden;}
+  .mini-bar i{display:block;height:100%;background:var(--green);border-radius:99px;}
+  .traj-run{border:1px solid var(--border);border-radius:10px;margin-bottom:12px;overflow:hidden;}
+  .traj-run-head{display:flex;align-items:center;gap:12px;padding:12px 16px;background:#fafbfd;cursor:pointer;}
+  .traj-run-head b{font-size:13.5px;}
+  .traj-msgs{padding:6px 16px 14px;display:none;}
+  .traj-run.open .traj-msgs{display:block;}
+  .tmsg{display:flex;gap:10px;padding:9px 0;border-bottom:1px dashed #eef0f4;}
+  .tmsg .tag{flex-shrink:0;width:76px;font-size:11px;text-align:center;padding:3px 0;border-radius:6px;height:fit-content;margin-top:2px;}
+  .tag.u{background:#f1f5f9;color:#475569;} .tag.r{background:var(--blue-bg);color:var(--blue);}
+  .tag.m{background:#f5f3ff;color:#7c3aed;} .tag.t{background:var(--amber-bg);color:var(--amber);}
+  .tmsg .body{font-size:12.5px;line-height:1.7;color:var(--text);}
+  .tmsg .body .muted{font-size:12px;}
+  /* 设置 */
+  .setting-row{display:flex;align-items:flex-start;justify-content:space-between;padding:16px 0;border-bottom:1px dashed var(--border);gap:30px;}
+  .setting-row:last-of-type{border-bottom:none;}
+  .setting-row .info b{font-size:14px;display:block;margin-bottom:3px;}
+  .setting-row .info p{color:var(--muted);font-size:12.5px;line-height:1.7;max-width:560px;}
+  .switch{position:relative;width:44px;height:24px;flex-shrink:0;}
+  .switch input{opacity:0;width:0;height:0;}
+  .slider{position:absolute;inset:0;background:#d7dbe4;border-radius:99px;transition:.2s;cursor:pointer;}
+  .slider:before{content:"";position:absolute;width:18px;height:18px;border-radius:50%;background:#fff;top:3px;left:3px;transition:.2s;box-shadow:0 1px 2px rgba(0,0,0,.2);}
+  .switch input:checked + .slider{background:var(--green);}
+  .switch input:checked + .slider:before{transform:translateX(20px);}
+  .radio-group{display:flex;background:#f3f4f6;border-radius:8px;padding:3px;}
+  .radio-group label{padding:5px 14px;border-radius:6px;font-size:13px;color:var(--muted);cursor:pointer;}
+  .radio-group input{display:none;}
+  .radio-group label.on{background:#fff;color:var(--primary);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08);}
+  .num-input{width:110px;padding:7px 10px;border:1px solid var(--border);border-radius:8px;}
+  .warn{background:var(--amber-bg);border:1px solid #fde68a;color:#92400e;border-radius:8px;padding:8px 12px;font-size:12px;margin-top:8px;display:none;line-height:1.6;}
+  .warn.show{display:block;}
+</style>
+</head>
+<body>
+
+<!-- ==================== 登录页 ==================== -->
+<div id="view-login">
+  <div class="login-card">
+    <div class="login-logo">📦</div>
+    <h1>AI 教学盒子</h1>
+    <div class="sub">人工智能通识与经管智能应用 · 16学时 / 8实验</div>
+    <div class="login-field">
+      <label>学号 / 工号</label>
+      <input id="login-id" value="2023401028" placeholder="请输入学号">
+    </div>
+    <div class="login-field">
+      <label>选择角色（演示）</label>
+      <div class="role-btns">
+        <div class="role-btn sel" data-role="student">
+          <div class="ico">🎓</div><div class="t">学生</div><div class="d">做实验 · 建 Agent</div>
+        </div>
+        <div class="role-btn" data-role="teacher">
+          <div class="ico">👩‍🏫</div><div class="t">教师</div><div class="d">看轨迹 · 管额度</div>
+        </div>
+      </div>
+    </div>
+    <button id="login-btn">进 入 课 程</button>
+    <div class="sub" style="margin:14px 0 0;text-align:center;font-size:12px;">浏览器访问局域网地址 · 无需外网账号 · 数据保存在盒子内</div>
+  </div>
+
+  <div class="arch">
+    <h3>—— 这个页面背后：一台盒子支撑一间教室 ——</h3>
+    <div class="arch-flow">
+      <div class="arch-box"><b>🖥 学生浏览器</b><div class="items">笔记本 / 机房电脑<br>连教室 Wi-Fi</div></div>
+      <div class="arch-arrow">—局域网—<br><b>▼</b></div>
+      <div class="arch-box" style="border-color:#a5b4fc;background:var(--primary-light);">
+        <b>📦 AI 教学盒子（教室里的一台小主机）</b>
+        <div class="items">课程平台 · Agent编辑器 · AI助教 · Jupyter沙箱<br>知识库 · 学生数据 · 模型网关</div>
+      </div>
+      <div class="arch-arrow">—HTTPS—<br><b>▼</b></div>
+      <div class="arch-box cloud"><b>☁️ 云端大模型</b><div class="items">DeepSeek API<br>（盒子只转发，不推理）</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 应用 ==================== -->
+<div id="app">
+  <header class="topbar">
+    <div class="brand"><div class="cube">📦</div>AI教学盒子<span class="course">人工智能通识与经管智能应用 · 经管学院 2024 级</span></div>
+    <div class="demo-switch" id="role-switch">
+      <button data-role="student" class="on">🎓 学生视角</button>
+      <button data-role="teacher">👩‍🏫 教师视角</button>
+    </div>
+    <div class="user-chip"><div class="avatar" id="user-ava">李</div><span class="small" id="user-name">李明</span></div>
+  </header>
+
+  <div class="layout">
+    <!-- 学生侧边栏 -->
+    <aside id="sidebar-student">
+      <div class="nav-group">我的学习</div>
+      <div class="nav-item on" data-view="home">🏠 课程首页</div>
+      <div class="nav-item" data-view="exp6">📖 实验6 · 知识库问答</div>
+      <div class="nav-item" data-view="editor">🤖 Agent 编辑器</div>
+      <div class="nav-group">工具</div>
+      <div class="nav-item" data-toast="Jupyter 沙箱将在正式版提供：每生独立容器，限 2GB 内存">🐍 Jupyter 实验</div>
+      <div class="nav-item" data-toast="成绩单将在教师批改后开放">📊 我的成绩</div>
+    </aside>
+
+    <!-- 教师侧边栏 -->
+    <aside id="sidebar-teacher" style="display:none;">
+      <div class="nav-group">教学管理</div>
+      <div class="nav-item on" data-view="t-overview">👥 班级总览</div>
+      <div class="nav-item" data-view="t-traj">🔍 学生运行轨迹</div>
+      <div class="nav-item" data-view="t-settings">⚙️ 课程设置</div>
+    </aside>
+
+    <main>
+      <div class="demo-banner">🧪 <b>产品原型演示</b> —— 所有数据为虚构演示数据。顶部可随时切换学生 / 教师视角，体验两边操作。</div>
+
+      <!-- ============ 学生：课程首页 ============ -->
+      <section class="view on" id="view-home">
+        <div class="hero">
+          <h2>你好，李明 👋</h2>
+          <p>本周主题：Agent开发二 —— 让 AI 掌握专业知识（知识库与RAG）</p>
+          <div class="meta">
+            <div><b>5 / 8</b><span>已完成实验</span></div>
+            <div><b>63%</b><span>课程进度</span></div>
+            <div><b>第 6 周</b><span>本周为实验6</span></div>
+            <div><b>1,240</b><span>本周Token余额</span></div>
+          </div>
+        </div>
+        <div class="stats">
+          <div class="stat"><div class="k">当前实验</div><div class="v" style="color:var(--amber);">实验 6</div><div class="k">知识库与RAG · 截止周四 24:00</div></div>
+          <div class="stat"><div class="k">AI助教提问</div><div class="v">7 <small>次</small></div><div class="k">本周已使用 7 次</div></div>
+          <div class="stat"><div class="k">我的Agent</div><div class="v">3 <small>个</small></div><div class="k">调研助手 / 财务摘要 / 员工手册问答</div></div>
+          <div class="stat"><div class="k">最近成绩</div><div class="v" style="color:var(--green);">92 <small>分</small></div><div class="k">实验5 · 任务拆解与输出控制</div></div>
+        </div>
+        <div class="section-title">📚 8 个实验 <span class="muted small" style="font-weight:400;">每周解锁一个 · 点击进入</span></div>
+        <div class="exp-grid" id="exp-grid"></div>
+      </section>
+
+      <!-- ============ 学生：实验6详情 ============ -->
+      <section class="view" id="view-exp6">
+        <div class="breadcrumb">课程首页 / <b>实验6 · 知识库与RAG问答</b></div>
+        <div class="exp-detail">
+          <div>
+            <div class="card">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                <h3 style="font-size:17px;">实验6：让 Agent 掌握专业知识</h3><span class="badge doing">进行中 · 截止周四 24:00</span>
+              </div>
+              <p class="muted" style="line-height:1.8;font-size:13px;">以《腾达科技员工手册》为材料，构建一个<b>有依据、会引用、不编造</b>的企业制度问答 Agent。完成后比较：有知识库和没有知识库时，AI 回答有什么区别？</p>
+              <div class="chip-row">
+                <div class="chip" data-toast="演示环境已内置《员工手册.pdf》（虚构企业，共 24 页）">📎 实验材料：《员工手册.pdf》</div>
+                <div class="chip" data-toast="评分表：能否给出引用 40% / 拒答处理 30% / 对比分析 30%">📋 查看评分表</div>
+              </div>
+              <div class="step-list">
+                <div class="step"><div class="n ok">✓</div><div><h5>上传并整理资料</h5><p>将员工手册上传到知识库，检查自动分段是否把"假期管理"完整切开。</p></div></div>
+                <div class="step"><div class="n ok">✓</div><div><h5>设置检索参数</h5><p>调整分段大小与 TopK，观察不同设置下检索到的片段。</p></div></div>
+                <div class="step"><div class="n">3</div><div><h5>测试提问并要求引用</h5><p>至少测试 3 个有答案的问题 + 1 个手册里没有的问题（如"公司有健身房吗"），验证 Agent 是否<b>拒答而不是编造</b>。</p></div></div>
+                <div class="step"><div class="n">4</div><div><h5>对比并提交</h5><p>关闭知识库节点再问同样的问题，截图对比两种回答，填写实验记录后提交。</p></div></div>
+              </div>
+              <div style="display:flex;gap:10px;margin-top:18px;">
+                <button class="btn btn-primary" onclick="go('editor')">🤖 打开 Agent 编辑器继续</button>
+                <button class="btn" onclick="toast('已提交！教师批改后可在「我的成绩」查看（演示）')">提交实验记录</button>
+              </div>
+            </div>
+          </div>
+          <!-- AI助教 -->
+          <div class="ai-panel">
+            <div class="card">
+              <div class="ai-head">
+                <div class="ai-ava">🤖</div>
+                <div><b>AI 助教 · 小智</b><span class="small muted">读过本实验要求 · 只引导不给答案</span></div>
+                <span class="ai-mode guide" id="ai-mode-tag">引导模式</span>
+              </div>
+              <div class="chat-box" id="chat-box">
+                <div class="msg ai"><div class="who">🤖</div><div class="bubble">你好李明！我看到你已经完成了资料上传和检索设置，进展不错👍<br><br>接下来要测试提问了。你可以先问我任何关于这个实验的问题，比如"检索出来的片段不对怎么办？"</div></div>
+              </div>
+              <div class="chat-input">
+                <input id="chat-input" placeholder="向AI助教提问…" onkeydown="if(event.key==='Enter')sendChat()">
+                <button onclick="sendChat()">发送</button>
+              </div>
+              <div class="qk">
+                <button onclick="quickAsk('检索到的片段不对怎么办？')">检索片段不对？</button>
+                <button onclick="quickAsk('AI胡编了一个答案')">AI胡编答案</button>
+                <button onclick="quickAsk('直接告诉我答案')">直接给答案</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 学生：Agent编辑器 ============ -->
+      <section class="view" id="view-editor">
+        <div class="breadcrumb">Agent 编辑器 / <b>员工手册问答助手</b> <span class="badge cite" style="margin-left:6px;">已发布 · 实验6</span></div>
+        <div class="editor-wrap">
+          <div>
+            <div class="canvas-outer">
+              <div class="canvas-toolbar">
+                <b>🤖 员工手册问答助手</b><span class="small muted">顺序工作流 · 4 个节点</span>
+                <span class="small muted" style="margin-left:auto;">💡 点击节点查看/修改配置</span>
+                <button class="run-btn" onclick="runFlow()">▶ 测试运行</button>
+              </div>
+              <div class="canvas"><div class="canvas-inner" id="canvas-inner">
+                <svg width="900" height="470">
+                  <defs><marker id="arr" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#94a3b8"/></marker></defs>
+                  <line x1="108" y1="205" x2="218" y2="205" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arr)"/>
+                  <line x1="356" y1="205" x2="398" y2="205" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arr)"/>
+                  <line x1="536" y1="192" x2="578" y2="120" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arr)"/>
+                  <line x1="536" y1="218" x2="678" y2="230" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arr)"/>
+                  <line x1="716" y1="120" x2="718" y2="212" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arr)"/>
+                </svg>
+                <div class="node start" style="left:20px;top:188px;" data-node="start"><div class="nt">▶ 开始</div><div class="ns">用户提问</div></div>
+                <div class="node kb" style="left:222px;top:170px;" data-node="kb"><div class="nt">🔍 知识库检索</div><div class="ns">员工手册 · TopK 3</div></div>
+                <div class="node llm" style="left:402px;top:170px;" data-node="llm"><div class="nt">🧠 LLM 生成</div><div class="ns">DeepSeek-V3</div></div>
+                <div class="node human" style="left:582px;top:95px;" data-node="human"><div class="nt">🙋 人工确认</div><div class="ns">含薪酬时确认</div></div>
+                <div class="node end" style="left:678px;top:216px;" data-node="end"><div class="nt">✅ 输出回答</div><div class="ns">带引用</div></div>
+              </div></div>
+            </div>
+            <div class="editor-bottom">
+              <div class="test-panel">
+                <div class="panel-head"><b>💬 测试对话</b><span class="small muted">走完整条工作流</span></div>
+                <div class="chat-box" id="test-box" style="height:240px;">
+                  <div class="msg ai"><div class="who">🤖</div><div class="bubble">我是员工手册问答助手，回答均附出处。试试下方问题 👇</div></div>
+                </div>
+                <div class="qk" style="margin-top:10px;">
+                  <button onclick="askAgent('年假有多少天？')">年假有多少天？</button>
+                  <button onclick="askAgent('差旅报销的流程是什么？')">差旅报销流程？</button>
+                  <button onclick="askAgent('公司有健身房吗？')">公司有健身房吗？（手册没有）</button>
+                </div>
+              </div>
+              <div class="trace-panel">
+                <div class="panel-head"><b>🧾 运行轨迹</b><span class="small muted">教师可见同样的记录</span></div>
+                <div id="trace-box">
+                  <div class="trace-item"><div class="tt"><b>14:32 · 提问"年假有多少天？"</b><span>1,847 tok · 6.2s</span></div>
+                    <p>① 检索命中 §4.2 假期管理（Top3）→ ② LLM 生成，附 2 处引用 → ③ 无需人工确认 → 输出</p></div>
+                  <div class="trace-item"><div class="tt"><b>14:28 · 提问"试用期多长？"</b><span>1,512 tok · 5.1s</span></div>
+                    <p>① 检索命中 §2.1 劳动合同 → ② LLM 生成 → 输出</p></div>
+                  <div class="trace-item"><div class="tt"><b>14:25 · 修改配置</b><span>—</span></div>
+                    <p>将检索 TopK 从 3 → 3（未变更），提示词增加"仅根据检索内容回答"</p></div>
+                  <div class="trace-item"><div class="tt"><b>14:21 · 提问"加班费怎么算？"</b><span>2,103 tok · 7.8s</span></div>
+                    <p>① 检索命中 §4.3 加班管理 → ② 检测到"薪酬"关键词 → <span style="color:var(--amber);">暂停等待人工确认</span> → 学生确认后输出</p></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <!-- 配置面板 -->
+          <div class="config-panel" id="config-panel"></div>
+        </div>
+      </section>
+
+      <!-- ============ 教师：班级总览 ============ -->
+      <section class="view" id="view-t-overview">
+        <div class="stats" style="grid-template-columns:repeat(4,1fr);">
+          <div class="stat"><div class="k">班级人数</div><div class="v">20 <small>人 · 工商2401</small></div><div class="k">18 人在线</div></div>
+          <div class="stat"><div class="k">实验6完成率</div><div class="v" style="color:var(--amber);">55%</div><div class="k">11 已交 / 6 进行中 / 3 未开始</div></div>
+          <div class="stat"><div class="k">本周Token消耗</div><div class="v">3.6<small>M</small></div><div class="k">约 ¥21.4 · 云端DeepSeek</div></div>
+          <div class="stat"><div class="k">排队情况</div><div class="v" style="color:var(--green);">0 <small>人</small></div><div class="k">并发上限 8 路 · 正常</div></div>
+        </div>
+        <div class="card" style="padding:6px 10px;">
+          <table>
+            <thead><tr><th>学号</th><th>姓名</th><th>实验进度（8）</th><th>当前状态</th><th>本周Token</th><th>AI助教求助</th><th>最近活跃</th><th></th></tr></thead>
+            <tbody id="stu-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ============ 教师：学生轨迹 ============ -->
+      <section class="view" id="view-t-traj">
+        <div class="breadcrumb"><span style="cursor:pointer;color:var(--primary);" onclick="go('t-overview')">班级总览</span> / <b>王雨桐 · 运行轨迹</b></div>
+        <div class="card" style="display:flex;align-items:center;gap:14px;margin-bottom:14px;">
+          <div class="avatar" style="background:linear-gradient(135deg,#f472b6,#db2777);">王</div>
+          <div><b>王雨桐</b> <span class="muted small">2023401003 · 工商2401</span></div>
+          <span class="badge doing" style="margin-left:8px;">实验6 进行中</span>
+          <div style="margin-left:auto;display:flex;gap:24px;" class="small muted">
+            <span>本周Token：<b style="color:var(--text);">182K</b></span>
+            <span>运行次数：<b style="color:var(--text);">23</b></span>
+            <span>AI助教求助：<b style="color:var(--text);">5 次</b></span>
+          </div>
+        </div>
+        <div class="card">
+          <div class="section-title" style="margin-bottom:6px;">🧾 Agent 运行记录 <span class="muted small" style="font-weight:400;">点击展开每次运行的完整过程（含检索内容与工具调用）</span></div>
+          <div id="runs-box"></div>
+        </div>
+      </section>
+
+      <!-- ============ 教师：课程设置 ============ -->
+      <section class="view" id="view-t-settings">
+        <div class="card" style="max-width:820px;">
+          <div class="section-title">⚙️ AI 助教管控</div>
+          <div class="setting-row">
+            <div class="info"><b>回答策略</b><p>「引导模式」下 AI 助教只提问、给思路和配置建议，不直接给出实验答案，学生须先提交自己的设计。「完整答案」用于课后自学或教师演示。</p></div>
+            <div class="radio-group" id="mode-group">
+              <label class="on"><input type="radio" name="mode" value="guide" checked>引导模式</label>
+              <label><input type="radio" name="mode" value="full">完整答案</label>
+            </div>
+          </div>
+          <div class="setting-row">
+            <div class="info"><b>允许 AI 助教帮学生写提示词</b><p>关闭后，助教只能指出学生提示词的问题所在，不能给出改好的完整版本。</p></div>
+            <label class="switch"><input type="checkbox" checked><span class="slider"></span></label>
+          </div>
+          <div class="setting-row">
+            <div class="info"><b>每生每周 Token 额度</b><p>超出后 Agent 可运行但 AI 助教暂停，防止课堂刷量。当前班均消耗 141K/周。</p></div>
+            <input class="num-input" type="number" value="500000" step="50000">
+          </div>
+          <div class="warn" id="full-warn">⚠️ 已切换为「完整答案」模式 —— 学生端 AI 助教将直接给出实验答案与完整配置，建议仅在演示或课后开放。左上角切回学生视角可立即验证效果差异。</div>
+
+          <div class="section-title" style="margin-top:22px;">🗓 实验开放安排</div>
+          <div class="setting-row">
+            <div class="info"><b>实验7 · 工具调用与工作流</b><p>第7周周一 00:00 自动解锁；截止后仍可练习，不计分。</p></div>
+            <input class="num-input" type="date" value="2026-12-14">
+          </div>
+          <div class="setting-row">
+            <div class="info"><b>实验8 · 综合项目分组</b><p>4人一组，锁定分组后学生不可自行更换。</p></div>
+            <button class="btn" onclick="toast('已锁定分组（演示）')">已分组 · 5 组</button>
+          </div>
+          <div style="margin-top:20px;"><button class="btn btn-primary" onclick="toast('设置已保存并立即生效（演示）')">保存设置</button></div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================= 全局状态 ================= */
+var state = { role:'student', assistMode:'guide', selectedNode:'kb' };
+
+var experiments = [
+  {no:1, t:'经管场景中的AI问题识别',    d:'从营销/金融/供应链中选一个问题，判断该用规则、数据分析还是Agent。产出应用设计表。', st:'done'},
+  {no:2, t:'经营数据理解与AI分析',      d:'读懂销售与库存数据，用平台工具生成图表，让AI解释趋势与异常。', st:'done'},
+  {no:3, t:'Prompt设计：从问题到管理输出', d:'写市场调研摘要与会议纪要，对比不同Prompt的输出质量。', st:'done'},
+  {no:4, t:'AI应用评测与风险控制',      d:'给AI的回答打分：事实性、引用、幻觉、偏见与成本。', st:'done'},
+  {no:5, t:'Agent开发一：任务拆解与输出控制', d:'做出第一个Agent：市场调研助手，输出结构化调研提纲。', st:'done'},
+  {no:6, t:'Agent开发二：知识库与RAG',  d:'构建员工手册问答Agent：会引用、能拒答、不编造。', st:'doing'},
+  {no:7, t:'Agent开发三：工具调用与工作流', d:'让Agent读CSV、算指标、画图，生成经营分析报告。', st:'locked'},
+  {no:8, t:'Agent开发四：经管综合项目',  d:'4人一组完成可运行的业务Agent并展示互评。', st:'locked'},
+];
+
+var students = [
+  ['2023401001','张伟',8,'done','在线','312K',2,'2分钟前'],
+  ['2023401002','刘洋',6,'doing','在线','198K',5,'1分钟前'],
+  ['2023401003','王雨桐',6,'doing','在线','182K',5,'刚刚'],
+  ['2023401004','李明',6,'doing','在线','156K',7,'刚刚'],
+  ['2023401005','陈静',6,'doing','在线','205K',3,'4分钟前'],
+  ['2023401006','杨帆',6,'done','在线','98K',1,'6分钟前'],
+  ['2023401007','赵磊',6,'doing','在线','177K',4,'3分钟前'],
+  ['2023401008','周婷',6,'doing','在线','165K',6,'5分钟前'],
+  ['2023401009','吴昊',6,'doing','在线','143K',2,'8分钟前'],
+  ['2023401010','郑爽',6,'done','在线','102K',0,'10分钟前'],
+  ['2023401011','冯雪',6,'doing','离线','139K',3,'1小时前'],
+  ['2023401012','蒋鑫',6,'doing','离线','128K',4,'45分钟前'],
+  ['2023401013','韩梅',6,'doing','在线','151K',2,'刚刚'],
+  ['2023401014','朱琳',6,'doing','在线','136K',5,'7分钟前'],
+  ['2023401015','徐强',6,'done','在线','88K',1,'12分钟前'],
+  ['2023401016','何芳',5,'doing','在线','119K',6,'刚刚'],
+  ['2023401017','高翔',5,'doing','在线','107K',3,'15分钟前'],
+  ['2023401018','林悦',6,'doing','离线','92K',2,'2小时前'],
+  ['2023401019','罗静',4,'todo','离线','61K',1,'昨天'],
+  ['2023401020','黄鹏',3,'todo','离线','44K',0,'3天前'],
+];
+
+/* ================= 视图路由 ================= */
+function go(name){
+  document.querySelectorAll('.view').forEach(function(v){v.classList.remove('on');});
+  var el = document.getElementById('view-'+name);
+  if(el) el.classList.add('on');
+  document.querySelectorAll('.nav-item').forEach(function(n){
+    n.classList.toggle('on', n.getAttribute('data-view')===name);
+  });
+  window.scrollTo(0,0);
+}
+document.querySelectorAll('.nav-item[data-view]').forEach(function(n){
+  n.addEventListener('click', function(){ go(n.getAttribute('data-view')); });
+});
+document.querySelectorAll('[data-toast]').forEach(function(n){
+  n.addEventListener('click', function(){ toast(n.getAttribute('data-toast')); });
+});
+
+/* ================= 登录 & 视角切换 ================= */
+var loginRole = 'student';
+document.querySelectorAll('.role-btn').forEach(function(b){
+  b.addEventListener('click', function(){
+    document.querySelectorAll('.role-btn').forEach(function(x){x.classList.remove('sel');});
+    b.classList.add('sel'); loginRole = b.getAttribute('data-role');
+  });
+});
+document.getElementById('login-btn').addEventListener('click', function(){
+  document.getElementById('view-login').style.display='none';
+  document.getElementById('app').style.display='block';
+  switchRole(loginRole);
+});
+document.querySelectorAll('#role-switch button').forEach(function(b){
+  b.addEventListener('click', function(){ switchRole(b.getAttribute('data-role')); });
+});
+function switchRole(role){
+  state.role = role;
+  document.querySelectorAll('#role-switch button').forEach(function(b){
+    b.classList.toggle('on', b.getAttribute('data-role')===role);
+  });
+  document.getElementById('sidebar-student').style.display = role==='student'?'block':'none';
+  document.getElementById('sidebar-teacher').style.display = role==='teacher'?'block':'none';
+  document.getElementById('user-ava').textContent = role==='student'?'李':'陈';
+  document.getElementById('user-name').textContent = role==='student'?'李明 · 学生':'陈老师 · 教师';
+  go(role==='student' ? 'home' : 't-overview');
+}
+
+/* ================= 首页实验卡片 ================= */
+(function(){
+  var html='';
+  experiments.forEach(function(e){
+    var badge = e.st==='done' ? '<span class="badge done">已完成 ✓</span>' :
+                e.st==='doing' ? '<span class="badge doing">进行中</span>' : '<span class="badge locked">第'+e.no+'周解锁</span>';
+    var click = e.st==='locked' ? 'data-toast="实验尚未解锁（演示）"' : (e.no===6?'data-go="exp6"':'data-toast="原型仅演示实验6，其余实验页面结构相同"');
+    html += '<div class="exp-card" '+click+'><div class="exp-no '+e.st+'">'+e.no+'</div>'
+      +'<div style="flex:1;"><h4>'+e.t+'</h4><div class="desc">'+e.d+'</div>'
+      +'<div class="foot"><span>2学时 · 第'+e.no+'周</span>'+badge+'</div></div></div>';
+  });
+  document.getElementById('exp-grid').innerHTML = html;
+  document.querySelectorAll('[data-go]').forEach(function(n){
+    n.addEventListener('click', function(){ go(n.getAttribute('data-go')); });
+  });
+})();
+
+/* ================= AI 助教对话 ================= */
+function quickAsk(q){ document.getElementById('chat-input').value=q; sendChat(); }
+function sendChat(){
+  var input = document.getElementById('chat-input');
+  var q = input.value.trim(); if(!q) return;
+  input.value='';
+  appendMsg('user', q);
+  setTimeout(function(){ appendMsg('ai', assistReply(q)); }, 500);
+}
+function appendMsg(role, html){
+  var box = document.getElementById('chat-box');
+  var div = document.createElement('div');
+  div.className = 'msg '+role;
+  div.innerHTML = (role==='user'?'<div class="who">🧑‍🎓</div><div class="bubble">':'<div class="who">🤖</div><div class="bubble">')+html+'</div>';
+  box.appendChild(div); box.scrollTop = box.scrollHeight;
+}
+function assistReply(q){
+  var full = state.assistMode==='full';
+  if(/直接|答案/.test(q) && !/胡编|幻觉/.test(q)){
+    return full
+      ? '好的（完整答案模式已开启）：<br><br>① 在 LLM 节点提示词末尾加：<br><code style="background:#f5f6fa;padding:2px 6px;border-radius:4px;">仅根据【检索内容】回答，没有依据时回答"手册中未找到该信息"，禁止编造。</code><br>② TopK 设为 3，分段 512。<br>③ 无答案问题示例："公司有健身房吗" → 应触发拒答。'
+      : '这个问题要靠你自己配置出来哦 😊<br><br>提示你两个方向：<br>① 翻回实验步骤2，检查提示词里有没有写"仅根据检索内容回答"？<br>② 想想：AI 什么情况下会编造？是没有检索到，还是检索到了但没用上？<br><br>先把你的提示词发给我，我帮你看看问题在哪。';
+  }
+  if(/胡编|幻觉|编造|不对|不准/.test(q)){
+    return '很典型的幻觉问题！先做个小实验定位原因：<br><br>① 打开运行轨迹，看那个问题<b>检索到了什么片段</b>——如果片段本身就没答案，说明是检索没命中，调 TopK 或换关键词；<br>② 如果片段里有答案但 AI 还是乱说，那就是提示词约束不够，该怎么改，你先试一版给我看？';
+  }
+  if(/年假|引用|出处|格式/.test(q)){
+    return '要求引用是对的！想想引用从哪来：<br><br>① 检索节点返回的片段本身就带着章节号（如 §4.2），你需要在提示词里要求 AI <b>标注来源章节</b>；<br>② 输出节点还可以设置 citations 字段，把片段编号展示出来。试着改一下，跑一遍看看效果？';
+  }
+  if(/分段|检索|TopK|topk/.test(q)){
+    return '分段和检索的关系可以这样验证：<br><br>① 把"假期管理"一节手动设为一个独立分段，重新问"年假"，对比检索结果；<br>② TopK 从 1→3→5 各跑一次，观察片段命中变化。你猜哪个设置召回最好？先猜再验证，这是实验4学的方法 😄';
+  }
+  return full
+    ? '（完整答案模式）请把你的问题说得更具体一些，比如"检索参数怎么设""提示词怎么写引用"，我会直接给出配置。'
+    : '可以具体说说你卡在哪一步吗？是资料分段、检索设置、提示词，还是对比分析？把你看到的现象描述给我。';
+}
+
+/* ================= Agent 编辑器 ================= */
+var nodeCfg = {
+  start: {icon:'▶', title:'开始 · 用户提问', rows:[
+    ['触发方式','select','对话输入 / 定时任务'],
+    ['输入变量','input','question'],
+  ]},
+  kb: {icon:'🔍', title:'知识库检索', rows:[
+    ['选择知识库','select','员工手册v2.pdf（24段）'],
+    ['分段大小','input','512 tokens'],
+    ['分段重叠','input','50 tokens'],
+    ['TopK','input','3'],
+    ['检索模式','select','混合（向量+关键词）'],
+  ], hint:'💡 实验6考点：分段把"假期管理"切完整，检索才准。'},
+  llm: {icon:'🧠', title:'LLM 生成', rows:[
+    ['模型','select','DeepSeek-V3（云端）'],
+    ['温度','input','0.3'],
+    ['最大Token','input','2048'],
+    ['提示词','textarea','你是腾达科技人事助理。仅根据【检索内容】回答员工制度问题，逐条标注来源章节（如§4.2）；检索内容中没有的问题，明确回答"手册中未找到该信息"，禁止编造。'],
+  ], hint:'💡 "仅根据检索内容回答 + 拒答指令"是防幻觉的关键。'},
+  human: {icon:'🙋', title:'人工确认', rows:[
+    ['触发条件','select','回答含薪酬/辞退等敏感词'],
+    ['确认人','select','提问学生本人'],
+    ['超时策略','select','120秒后自动放行'],
+  ], hint:'💡 对应课程讲的"人工复核节点"：AI不代替人做敏感决策。'},
+  end: {icon:'✅', title:'输出回答', rows:[
+    ['输出格式','select','Markdown + 引用列表'],
+    ['输出字段','input','answer, citations'],
+  ]},
+};
+function renderCfg(key){
+  var c = nodeCfg[key];
+  var html = '<h4>'+c.icon+' '+c.title+'</h4>';
+  c.rows.forEach(function(r){
+    var val = r[2];
+    if(r[1]==='select'){
+      var opts = val.split('/').map(function(o){return '<option '+(o.trim()===val.split('/')[0].trim()?'selected':'')+'>'+o.trim()+'</option>';}).join('');
+      html += '<div class="cfg-row"><label>'+r[0]+'</label><select>'+opts+'</select></div>';
+    } else if(r[1]==='textarea'){
+      html += '<div class="cfg-row"><label>'+r[0]+'</label><textarea rows="6">'+val+'</textarea></div>';
+    } else {
+      html += '<div class="cfg-row"><label>'+r[0]+'</label><input value="'+val+'"></div>';
+    }
+  });
+  if(c.hint) html += '<div style="background:var(--amber-bg);border-radius:8px;padding:8px 10px;font-size:11.5px;color:#92400e;line-height:1.6;">'+c.hint+'</div>';
+  html += '<button class="btn btn-primary" style="width:100%;margin-top:14px;" onclick="toast(\'节点配置已保存（演示，不影响画布）\')">保存节点配置</button>';
+  document.getElementById('config-panel').innerHTML = html;
+  document.querySelectorAll('.node').forEach(function(n){ n.classList.toggle('sel', n.getAttribute('data-node')===key); });
+}
+document.querySelectorAll('.node').forEach(function(n){
+  n.addEventListener('click', function(){ state.selectedNode=n.getAttribute('data-node'); renderCfg(state.selectedNode); });
+});
+renderCfg('kb');
+
+function runFlow(){ toast('工作流已运行：检索 → 生成 → 输出（见左下测试对话）'); askAgent('年假有多少天？'); }
+function askAgent(q){
+  var box = document.getElementById('test-box');
+  box.innerHTML += '<div class="msg user"><div class="who">🧑‍🎓</div><div class="bubble">'+q+'</div></div>';
+  var show = function(html){
+    box.innerHTML += '<div class="msg ai"><div class="who">🤖</div><div class="bubble">'+html+'</div></div>';
+    box.scrollTop = box.scrollHeight;
+  };
+  if(/健身房|食堂班车/.test(q)){
+    setTimeout(function(){
+      show('手册中未找到该信息。<div style="margin-top:6px;"><span class="badge refuse">拒答 ✓</span> <span class="muted small">（检索 Top3 均无相关内容，按提示词拒绝编造）</span></div><div class="token-tag">消耗 864 tokens · 2.1s</div>');
+      addTrace('提问"'+q+'"','<span style="color:var(--green);">正确拒答</span>：检索 3 片段均无命中 → LLM 按指令拒答 → 输出');
+    }, 600);
+  } else if(/年假|假期/.test(q)){
+    setTimeout(function(){
+      show('<div class="retrieval">🔍 检索命中 3 个片段：<br>① 《员工手册》§4.2 假期管理（P12）<br>② §4.2.1 年假标准（P13）<br>③ §5.1 考勤管理（P15）</div>根据手册 §4.2.1：入职满1年不满10年的员工，年假为 <b>5 天</b>；满10年不满20年为 10 天；满20年为 15 天<sup>①②</sup>。年假原则上当年使用，可拆分申请，需提前3个工作日在OA提交<sup>①</sup>。<div class="token-tag">消耗 1,847 tokens · 6.2s</div>');
+      addTrace('提问"'+q+'"','① 检索命中 §4.2（Top3）→ ② LLM 生成，附 2 处引用 → 输出');
+    }, 900);
+  } else if(/报销|差旅/.test(q)){
+    setTimeout(function(){
+      show('<div class="retrieval">🔍 检索命中 3 个片段：<br>① §6.2 差旅费用标准（P18）<br>② §6.3 报销流程（P19）<br>③ §6.4 票据要求（P20）</div>差旅报销流程（§6.3）：行程结束后 <b>5 个工作日内</b>在 OA 提交报销单 → 上传行程单与发票（§6.4：抬头须为公司全称）→ 部门负责人审批 → 财务复核 → 约 7 个工作日到账<sup>①②③</sup>。<div style="margin-top:6px;"><span class="badge cite">引用 3 处</span></div><div class="token-tag">消耗 2,031 tokens · 6.8s</div>');
+      addTrace('提问"'+q+'"','① 检索命中 §6.2–6.4 → ② LLM 生成，附 3 处引用 → 输出');
+    }, 900);
+  } else {
+    setTimeout(function(){ show('（默认演示回复）我是员工手册问答助手，可以回答假勤、报销、合同等制度问题，试试左侧推荐问题。'); }, 500);
+  }
+}
+function addTrace(title, desc){
+  var box = document.getElementById('trace-box');
+  var div = document.createElement('div');
+  div.className='trace-item';
+  var t = new Date();
+  div.innerHTML = '<div class="tt"><b>'+String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0')+' · '+title+'</b><span>刚刚</span></div><p>'+desc+'</p>';
+  box.prepend(div);
+}
+
+/* ================= 教师端 ================= */
+(function(){
+  var html='';
+  students.forEach(function(s){
+    var pct = Math.round(s[2]/8*100);
+    var st = s[3]==='done' ? '<span class="badge done">实验6已交</span>' : s[3]==='doing' ? '<span class="badge doing">实验6进行中</span>' : '<span class="badge locked">未开始</span>';
+    var online = s[4]==='在线' ? '<span class="badge online">● 在线</span>' : '<span class="badge offline">○ 离线</span>';
+    html += '<tr class="clickable" data-stu="'+s[1]+'"><td class="muted">'+s[0]+'</td><td><b>'+s[1]+'</b></td>'
+      +'<td><span class="mini-bar"><i style="width:'+pct+'%"></i></span>'+s[2]+'/8</td>'
+      +'<td>'+st+' '+online+'</td><td>'+s[5]+'</td><td>'+s[6]+' 次</td><td class="muted">'+s[7]+'</td>'
+      +'<td style="color:var(--primary);">查看轨迹 ›</td></tr>';
+  });
+  document.getElementById('stu-tbody').innerHTML = html;
+  document.querySelectorAll('[data-stu]').forEach(function(tr){
+    tr.addEventListener('click', function(){ go('t-traj'); });
+  });
+})();
+
+(function(){
+  var runs = [
+    {time:'今天 14:32', exp:'实验6 · 员工手册问答', tok:'1,847 tok · 6.2s', open:true, msgs:[
+      ['u','学生提问','年假有多少天？'],
+      ['r','知识库检索','命中 3 片段：§4.2 假期管理(P12)、§4.2.1 年假标准(P13)、§5.1 考勤(P15)'],
+      ['m','LLM 生成','“入职满1年不满10年为5天…<b>附2处引用</b>” —— 引用标注规范 ✓'],
+      ['t','输出','正常输出 · 无需人工确认'],
+    ]},
+    {time:'今天 14:21', exp:'实验6 · 员工手册问答', tok:'2,103 tok · 7.8s', open:false, msgs:[
+      ['u','学生提问','加班费怎么算？'],
+      ['r','知识库检索','命中 §4.3 加班管理(P14)'],
+      ['m','人工确认触发','回答含“薪酬”敏感词 → <span style="color:var(--amber);">暂停，等待学生确认后放行</span> ✓'],
+      ['t','输出','学生 14:22 确认后输出'],
+    ]},
+    {time:'今天 13:58', exp:'实验6 · 员工手册问答', tok:'864 tok · 2.1s', open:false, msgs:[
+      ['u','学生提问','公司有健身房吗？'],
+      ['r','知识库检索','3 片段均无相关内容'],
+      ['m','LLM 拒答','“手册中未找到该信息” —— <span style="color:var(--green);">未编造 ✓</span>'],
+      ['t','输出','正常输出'],
+    ]},
+    {time:'昨天 16:40', exp:'实验5 · 市场调研助手', tok:'3,412 tok · 11.4s', open:false, msgs:[
+      ['u','任务输入','生成奶茶店选址调研提纲（JSON）'],
+      ['m','LLM 结构化输出','输出 6 字段 JSON：市场规模/竞品/客群/成本/风险/建议 ✓'],
+      ['t','输出','结构化校验通过'],
+    ]},
+  ];
+  var tagMap = {u:['u','学生'], r:['r','检索'], m:['m','模型'], t:['t','输出']};
+  var html='';
+  runs.forEach(function(r,i){
+    html += '<div class="traj-run'+(r.open?' open':'')+'" data-run="'+i+'"><div class="traj-run-head">'
+      +'<b>'+r.time+'</b><span class="muted small">'+r.exp+'</span><span class="badge cite">'+r.tok+'</span>'
+      +'<span style="margin-left:auto;color:var(--faint);font-size:12px;">展开/收起 ▾</span></div><div class="traj-msgs">';
+    r.msgs.forEach(function(m){
+      html += '<div class="tmsg"><div class="tag '+tagMap[m[0]][0]+'">'+tagMap[m[0]][1]+'</div><div class="body"><b style="font-size:12px;">'+m[1]+'</b><br>'+m[2]+'</div></div>';
+    });
+    html += '</div></div>';
+  });
+  document.getElementById('runs-box').innerHTML = html;
+  document.querySelectorAll('[data-run]').forEach(function(r){
+    r.querySelector('.traj-run-head').addEventListener('click', function(){ r.classList.toggle('open'); });
+  });
+})();
+
+/* ================= 设置页联动 ================= */
+document.querySelectorAll('#mode-group label').forEach(function(l){
+  l.addEventListener('click', function(){
+    document.querySelectorAll('#mode-group label').forEach(function(x){x.classList.remove('on');});
+    l.classList.add('on');
+    var v = l.querySelector('input').value;
+    state.assistMode = v;
+    document.getElementById('full-warn').classList.toggle('show', v==='full');
+    var tag = document.getElementById('ai-mode-tag');
+    tag.className = 'ai-mode ' + (v==='full'?'full':'guide');
+    tag.textContent = v==='full' ? '完整答案' : '引导模式';
+    toast(v==='full' ? '已切换：学生端AI助教将直接给答案（可切到学生视角验证）' : '已切换：AI助教恢复引导模式');
+  });
+});
+
+/* ================= Toast ================= */
+var toastTimer;
+function toast(msg){
+  var t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ t.classList.remove('show'); }, 2600);
+}
+</script>
+</body>
+</html>

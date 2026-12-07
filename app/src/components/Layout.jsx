@@ -1,0 +1,136 @@
+import { useState, useEffect } from 'react'
+import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom'
+import {
+  Box, GraduationCap, Presentation, Home, BookOpen, Bot, FlaskConical, Award,
+  Users, Activity, ShieldAlert, Route, Settings, NotebookPen, ChevronLeft, Sparkles, Coins,
+  Network, Library, Blocks, Sun, Moon,
+} from 'lucide-react'
+import { useApp } from '../context'
+import { Avatar } from './ui'
+
+const studentNav = [
+  { to: '/student', end: true, icon: Home, label: '课程首页', group: '我的学习' },
+  { to: '/student/map', icon: Network, label: '知识地图' },
+  { to: '/student/exp/6', icon: BookOpen, label: '实验 L6 · 知识中枢' },
+  { to: '/student/editor', icon: Bot, label: 'Agent 编辑器' },
+  { to: '/student/grades', icon: Award, label: '我的成绩', group: '工具' },
+  { to: '/student/jupyter', icon: FlaskConical, label: 'Jupyter 沙箱', soon: true },
+]
+
+const teacherNav = [
+  { to: '/teacher', end: true, icon: Activity, label: '班级总览', group: '教学驾驶舱' },
+  { to: '/teacher/monitor', icon: Users, label: '实时监控', live: true },
+  { to: '/teacher/supervision', icon: ShieldAlert, label: '预警中心', badge: 5 },
+  { to: '/teacher/library', icon: Library, label: '内容库', group: '课程设计' },
+  { to: '/teacher/builder', icon: Blocks, label: '课程编排' },
+  { to: '/teacher/trajectory/wang', icon: Route, label: '学生轨迹', group: '教学管理' },
+  { to: '/teacher/students', icon: NotebookPen, label: '学生管理' },
+  { to: '/teacher/gradebook', icon: Award, label: '成绩册' },
+  { to: '/teacher/settings', icon: Settings, label: '课程设置', group: '配置' },
+]
+
+export default function Layout() {
+  const { role, switchRole, toast, theme, toggleTheme } = useApp()
+  const [collapsed, setCollapsed] = useState(false)
+  const nav = useNavigate()
+  const loc = useLocation()
+
+  /* 路由驱动角色：直接访问 /teacher/** 或 /student/** 时同步视角状态 */
+  useEffect(() => {
+    const r = loc.pathname.startsWith('/teacher') ? 'teacher' : 'student'
+    if (r !== role) switchRole(r)
+  }, [loc.pathname]) // eslint-disable-line
+
+  const isStudent = role === 'student'
+  const items = isStudent ? studentNav : teacherNav
+
+  return (
+    <div className="flex min-h-screen flex-col">
+      {/* ===== 顶栏 ===== */}
+      <header className="sticky top-0 z-40 flex h-14 items-center border-b border-line bg-ink/80 px-4 backdrop-blur-xl">
+        <div className="flex items-center gap-2.5">
+          <span className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-gradient-to-br from-indigo-500 to-cyan-500 shadow-glow">
+            <Box size={16} className="text-white" />
+          </span>
+          <span className="text-[15px] font-bold tracking-wide text-white">AIBox</span>
+          <span className="hidden border-l border-line pl-2.5 text-[12.5px] text-mut md:inline">
+            人工智能通识与经管智能应用 · 经管学院 2024 级
+          </span>
+        </div>
+
+        <div className="ml-auto flex items-center gap-3">
+          <span className="hidden items-center gap-1.5 rounded-full border border-line bg-white/[0.03] px-3 py-1 text-[12px] text-mut sm:flex">
+            <Coins size={12} className="text-amber-300" /> 本周余额 <b className="num text-slate-200">1,240K</b>
+          </span>
+          {/* 主题切换 */}
+          <button onClick={toggleTheme} title={theme === 'light' ? '切换到深色模式' : '切换到浅色模式'}
+            className="flex h-8 w-8 items-center justify-center rounded-xl border border-line bg-white/[0.03] text-mut transition-colors hover:border-white/[0.2] hover:text-indigo-300">
+            {theme === 'light' ? <Moon size={14} /> : <Sun size={14} />}
+          </button>
+          {/* 角色切换（演示） */}
+          <div className="seg">
+            <button className={`seg-item flex items-center gap-1.5 ${isStudent ? 'on' : ''}`}
+              onClick={() => { switchRole('student'); nav('/student') }}>
+              <GraduationCap size={13} /> 学生
+            </button>
+            <button className={`seg-item flex items-center gap-1.5 ${!isStudent ? 'on' : ''}`}
+              onClick={() => { switchRole('teacher'); nav('/teacher') }}>
+              <Presentation size={13} /> 教师
+            </button>
+          </div>
+          <div className="flex items-center gap-2">
+            <Avatar name={isStudent ? '李' : '陈'} size="h-7 w-7" />
+            <span className="hidden text-[12.5px] text-slate-300 lg:inline">{isStudent ? '李明' : '陈老师'}</span>
+          </div>
+        </div>
+      </header>
+
+      <div className="flex flex-1">
+        {/* ===== 侧边栏 ===== */}
+        <aside className={`sticky top-14 hidden h-[calc(100vh-3.5rem)] shrink-0 flex-col border-r border-line bg-ink-2/60 py-3 transition-all duration-300 md:flex ${collapsed ? 'w-[68px]' : 'w-[218px]'}`}>
+          {items.map((it, i) => (
+            <div key={it.to}>
+              {it.group && !collapsed && i !== 0 && (
+                <div className="mt-4 mb-1 px-4 text-[11px] font-medium tracking-widest text-faint">{it.group}</div>
+              )}
+              {it.group && !collapsed && i === 0 && (
+                <div className="mb-1 px-4 text-[11px] font-medium tracking-widest text-faint">{it.group}</div>
+              )}
+              <NavLink to={it.soon ? '#' : it.to} end={it.end} onClick={e => { if (it.soon) { e.preventDefault(); toast('正式版提供：每生独立 Jupyter 容器，限 2GB 内存') } }}
+                className={({ isActive }) => `group mx-2 mb-0.5 flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] transition-all
+                  ${isActive ? 'bg-gradient-to-r from-indigo-500/[0.18] to-cyan-500/[0.08] font-semibold text-white ring-1 ring-inset ring-indigo-400/25'
+                    : 'text-mut hover:bg-white/[0.04] hover:text-slate-200'}`}>
+                <it.icon size={16} className={it.badge || it.live ? 'text-indigo-300' : ''} />
+                {!collapsed && <span className="truncate">{it.label}</span>}
+                {!collapsed && it.soon && <span className="ml-auto badge-locked">正式版</span>}
+                {!collapsed && it.live && <span className="ml-auto flex items-center gap-1 text-[10px] text-emerald-300"><span className="h-1.5 w-1.5 animate-pulse-dot rounded-full bg-emerald-400" />LIVE</span>}
+                {!collapsed && it.badge && <span className="ml-auto rounded-full bg-rose-400/15 px-1.5 text-[10px] font-bold text-rose-300">{it.badge}</span>}
+              </NavLink>
+            </div>
+          ))}
+
+          <div className="mt-auto px-2">
+            {!collapsed && (
+              <div className="mb-2 rounded-xl border border-indigo-400/20 bg-gradient-to-br from-indigo-500/[0.12] to-transparent p-3">
+                <div className="flex items-center gap-1.5 text-[12px] font-semibold text-indigo-200"><Sparkles size={12} /> 原型演示模式</div>
+                <p className="mt-1 text-[11px] leading-relaxed text-mut">所有数据为虚构演示数据，顶部可随时切换双视角。</p>
+              </div>
+            )}
+            <button onClick={() => setCollapsed(c => !c)}
+              className="flex w-full items-center justify-center gap-1 rounded-xl py-2 text-[11.5px] text-faint transition-colors hover:bg-white/[0.04] hover:text-slate-300">
+              <ChevronLeft size={13} className={`transition-transform duration-300 ${collapsed ? 'rotate-180' : ''}`} />
+              {!collapsed && '收起侧栏'}
+            </button>
+          </div>
+        </aside>
+
+        {/* ===== 主内容 ===== */}
+        <main className="min-w-0 flex-1">
+          <div className="mx-auto max-w-[1200px] px-5 py-6">
+            <Outlet />
+          </div>
+        </main>
+      </div>
+    </div>
+  )
+}
