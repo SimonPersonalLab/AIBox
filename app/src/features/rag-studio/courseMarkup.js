@@ -1,7 +1,9 @@
 import {
-  studioGlassSculptureUrl, tutorOrbUrl, knowledgeFolioUrl, semanticLensUrl,
+  tutorOrbUrl, knowledgeFolioUrl, semanticLensUrl,
 } from "./assets";
 
+// 注意：本文件与 labMarkup.js 共用 id "mode-switch" / "ask-form"。
+// 两者依赖 RagCourseStudio 的 tab 互斥与 App.jsx 路由互斥保证不会同时挂载，请勿同屏渲染两份 markup。
 export const courseMarkup = `
 <svg class="icon-defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
   <defs>
@@ -31,11 +33,6 @@ export const courseMarkup = `
     <symbol id="rag-course-i-output" viewBox="0 0 24 24"><path d="M11 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h6m6-12 4 4-4 4m4-4H10"/></symbol>
     <symbol id="rag-course-i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
   </defs>
-</svg>
-<div class="sky" aria-hidden="true"></div>
-<svg class="grain" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
-  <filter id="rag-course-optical-grain"><feTurbulence type="fractalNoise" baseFrequency=".82" numOctaves="3" stitchTiles="stitch"/></filter>
-  <rect width="100%" height="100%" filter="url(#rag-course-optical-grain)"/>
 </svg>
 
 <div class="app" id="rag-course-studio" data-stage="0">
@@ -67,14 +64,6 @@ export const courseMarkup = `
 
     <div class="workspace" id="workspace" role="tabpanel" aria-labelledby="mode-course">
       <section class="panel tutor-panel" id="tutor-panel" tabindex="-1" aria-labelledby="tutor-heading" data-phase="idle">
-        <div class="studio-decoration" aria-hidden="true">
-          <img src="${studioGlassSculptureUrl}" alt="">
-          <div class="studio-particles">
-            <i style="--x:18%;--y:57%;--t:9s;--delay:-3s"></i><i style="--x:34%;--y:23%;--p:5px;--delay:-1s"></i><i style="--x:42%;--y:71%;--t:7s;--delay:-4s"></i>
-            <i style="--x:53%;--y:17%;--t:11s;--delay:-5s"></i><i style="--x:68%;--y:66%;--p:5px;--delay:-2s"></i><i style="--x:81%;--y:36%;--t:10s;--delay:-4s"></i>
-            <i style="--x:88%;--y:57%;--p:3px;--delay:-6s"></i><i style="--x:28%;--y:76%;--p:3px;--t:12s;--delay:-3s"></i>
-          </div>
-        </div>
         <header class="pane-head">
           <div class="pane-name"><span class="orb-avatar" aria-hidden="true"><img class="orb-image" src="${tutorOrbUrl}" alt=""></span><h2 id="tutor-heading">AI 导师</h2></div>
           <span class="live-state" id="tutor-state" data-phase="idle"><span class="live-dot" aria-hidden="true"></span><span id="tutor-state-text">待命</span></span>

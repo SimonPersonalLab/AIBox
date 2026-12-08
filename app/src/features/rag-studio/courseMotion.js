@@ -70,7 +70,9 @@ export function createCourseMotion(root, lifecycle) {
       this.root = root;
       this.options = $$("button[data-value]", root);
       this.attribute = root.role === "tablist" ? "aria-selected" : "aria-checked";
-      this.value = this.options.find(button => button.getAttribute(this.attribute) === "true").dataset.value;
+      // 初始选项缺失时回退到第一个按钮，避免 markup 改动导致挂载即崩溃
+      const initial = this.options.find(button => button.getAttribute(this.attribute) === "true") ?? this.options[0];
+      this.value = initial?.dataset.value;
       this.onChange = onChange;
       this.far = make("span", "liquid-layer liquid-ghost far");
       this.near = make("span", "liquid-layer liquid-ghost near");
@@ -92,7 +94,7 @@ export function createCourseMotion(root, lifecycle) {
 
     measure() {
       const button = this.options.find(option => option.dataset.value === this.value);
-      if (!button.offsetWidth) return null;
+      if (!button || !button.offsetWidth) return null;
       return { x: button.offsetLeft, y: button.offsetTop, w: button.offsetWidth, h: button.offsetHeight };
     }
 

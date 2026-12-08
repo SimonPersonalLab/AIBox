@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { mountLabCanvas } from './labController.js'
 import { DEFAULT_RAG_COURSE } from './ragStudioState.js'
@@ -27,19 +27,22 @@ function saveRecord(result) {
 export default function RagLabCanvas({ mode, handoff, onCourse, focusTab = false }) {
   const root = useRef(null)
   const navigate = useNavigate()
+  const navigateToCourse = useCallback(() => navigate(DEFAULT_RAG_COURSE), [navigate])
+  // 稳定的回调引用：context 变化（主题、toast 等）不再触发画布卸载重挂
+  const openCourse = onCourse ?? navigateToCourse
 
   useEffect(() => {
     return mountLabCanvas(root.current, {
       mode,
       handoff,
       focusTab,
-      onCourse: onCourse ?? (() => navigate(DEFAULT_RAG_COURSE)),
+      onCourse: openCourse,
       onSubmit: saveRecord,
     })
-  }, [mode, handoff, onCourse, focusTab, navigate])
+  }, [mode, handoff, openCourse, focusTab])
 
   return (
-    <div className="h-full w-full min-w-0" style={containerStyle}>
+    <div className="h-[calc(100vh-6.5rem)] min-h-[620px] w-full min-w-0" style={containerStyle}>
       <div ref={root} className="rag-lab-root" data-mode={mode} />
     </div>
   )
