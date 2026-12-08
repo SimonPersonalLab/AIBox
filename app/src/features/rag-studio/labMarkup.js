@@ -1,7 +1,5 @@
 import { nodeCustomUrl, siriOrbUrl } from './assets.js'
 
-// 注意：本文件与 courseMarkup.js 共用 id "mode-switch" / "ask-form"。
-// 两者依赖 RagCourseStudio 的 tab 互斥与 App.jsx 路由互斥保证不会同时挂载，请勿同屏渲染两份 markup。
 export const labMarkup = sandbox => `
 <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.8a.9.9 0 0 1 1.4-.7l10 6.1a.9.9 0 0 1 0 1.6l-10 6.1a.9.9 0 0 1-1.4-.8Z"/></symbol>
@@ -29,8 +27,10 @@ export const labMarkup = sandbox => `
   </svg>
 
   <section class="workbench" id="workbench" aria-labelledby="lab-title">
+    <div class="atmosphere" aria-hidden="true"><i class="ambient-orb light-blue"></i><i class="ambient-orb light-lilac"></i><i class="ambient-orb light-mint"></i></div>
     <div class="canvas-surface" id="canvas" tabindex="0" role="region" aria-label="Agent 无限画布" aria-describedby="canvas-instructions">
       <div class="dot-field" id="dot-field" aria-hidden="true"></div>
+      <img class="canvas-crystal" src="${nodeCustomUrl}" alt="" draggable="false">
       <div class="world" id="world">
         <svg class="fiber-layer" id="fiber-layer" aria-label="节点连线">
           <defs><filter id="pulse-blur" x="-120%" y="-120%" width="340%" height="340%"><feGaussianBlur stdDeviation="3.6"/></filter></defs>

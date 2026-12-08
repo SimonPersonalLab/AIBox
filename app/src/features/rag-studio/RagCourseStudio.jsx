@@ -52,9 +52,5 @@ function RagCourseTabs({ location: { pathname, search, state } }) {
   if (activeTab === "lab") {
     return <RagLabCanvas mode="course-lab" handoff={handoff} onCourse={showCourse} focusTab={focusTab.current} />;
   }
-  return (
-    <div className="h-[calc(100vh-6.5rem)] min-h-[620px] w-full">
-      <div ref={studioRef} className="rag-course-root" />
-    </div>
-  );
+  return <div ref={studioRef} className="rag-course-root" />;
 }

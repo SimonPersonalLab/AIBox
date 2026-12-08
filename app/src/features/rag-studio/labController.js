@@ -448,7 +448,7 @@ export function mountLabCanvas(root, { mode, handoff, focusTab, onCourse, onSubm
     const dots = $("#dot-field");
     const spacing = 28 * camera.scale;
     const radius = .8 * camera.scale;
-    dots.style.backgroundImage = "radial-gradient(circle at " + radius + "px " + radius + "px, var(--lab-dot-color, rgba(255,255,255,.1)) " +
+    dots.style.backgroundImage = "radial-gradient(circle at " + radius + "px " + radius + "px, rgba(99,114,156,.22) " +
       Math.max(.27, radius - .16) + "px, transparent " + (radius + .22) + "px)";
     dots.style.backgroundSize = spacing + "px " + spacing + "px";
     dots.style.backgroundPosition = (camera.x % spacing) + "px " + (camera.y % spacing) + "px";
