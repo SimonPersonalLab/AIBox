@@ -3,7 +3,7 @@ import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom'
 import {
   Box, GraduationCap, Presentation, Award, Bot, FlaskConical,
   Users, Activity, Settings, ChevronLeft, Sparkles, Coins,
-  Network, Library, Blocks, Sun, Moon, ListTodo, FolderOpen, PenLine, TrendingDown, Terminal,
+  Network, Library, Blocks, Sun, Moon, ListTodo, FolderOpen, PenLine, TrendingDown, NotebookPen,
 } from 'lucide-react'
 import { useApp } from '../context'
 import { Avatar } from './ui'
@@ -13,8 +13,8 @@ const studentNav = [
   { to: '/student/map', icon: Network, label: '知识地图' },
   { to: '/student/resources', icon: FolderOpen, label: '课程资源' },
   { to: '/student/labs', icon: FlaskConical, label: '课程实验', group: '动手实践' },
+  { to: '/student/jupyter', icon: NotebookPen, label: 'Jupyter 沙箱' },
   { to: '/student/editor', icon: Bot, label: '我的智能体' },
-  { to: '/student/jupyter', icon: Terminal, label: 'Jupyter 实验', soon: true },
   { to: '/student/grades', icon: Award, label: '成绩与评语', group: '反馈评价' },
 ]
 
@@ -29,7 +29,7 @@ const teacherNav = [
 ]
 
 export default function Layout() {
-  const { role, switchRole, toast, theme, toggleTheme } = useApp()
+  const { role, switchRole, theme, toggleTheme } = useApp()
   const [collapsed, setCollapsed] = useState(false)
   const nav = useNavigate()
   const loc = useLocation()
@@ -95,13 +95,12 @@ export default function Layout() {
               {it.group && !collapsed && i === 0 && (
                 <div className="mb-1 px-4 text-[11px] font-medium tracking-widest text-faint">{it.group}</div>
               )}
-              <NavLink to={it.soon ? '#' : it.to} end={it.end} onClick={e => { if (it.soon) { e.preventDefault(); toast('正式版提供：每生独立 Jupyter 容器，限 2GB 内存') } }}
+              <NavLink to={it.to} end={it.end}
                 className={({ isActive }) => `group mx-2 mb-0.5 flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] transition-all
                   ${isActive ? 'bg-gradient-to-r from-indigo-500/[0.18] to-cyan-500/[0.08] font-semibold text-white ring-1 ring-inset ring-indigo-400/25'
                     : 'text-mut hover:bg-white/[0.04] hover:text-slate-200'}`}>
                 <it.icon size={16} className={it.badge || it.live ? 'text-indigo-300' : ''} />
                 {!collapsed && <span className="truncate">{it.label}</span>}
-                {!collapsed && it.soon && <span className="ml-auto badge-locked">正式版</span>}
                 {!collapsed && it.live && <span className="ml-auto flex items-center gap-1 text-[10px] text-emerald-300"><span className="h-1.5 w-1.5 animate-pulse-dot rounded-full bg-emerald-400" />LIVE</span>}
                 {!collapsed && it.badge && <span className="ml-auto rounded-full bg-rose-400/15 px-1.5 text-[10px] font-bold text-rose-300">{it.badge}</span>}
               </NavLink>
