@@ -7,12 +7,14 @@ import { experiments, me } from '../../data'
 import { coursePack, domains, explore, labs, myWeek, unitById, typeMeta } from '../../knowledge'
 import { Ring, StatCard, Diff, Bar } from '../../components/ui'
 import { useApp } from '../../context'
+import CoursePackContents from '../../components/CoursePackContents'
 
 const expMeta = no => experiments.find(e => e.no === no)
 
 export default function Home() {
   const nav = useNavigate()
-  const { toast } = useApp()
+  const { toast, coursePacks } = useApp()
+  const releasedPacks = coursePacks.filter(pack => pack.releasedAt)
 
   const packUnits = coursePack.units.map(unitById)
   const mastered = packUnits.filter(u => u.status === 'mastered').length
@@ -62,6 +64,18 @@ export default function Home() {
           </div>
         </div>
       </div>
+
+      {releasedPacks.length > 0 && <section className="glass mt-5 p-4" aria-labelledby="released-packs">
+        <h3 id="released-packs" className="mb-3 flex items-center gap-2 text-[14px] font-bold text-white"><Package size={15} className="text-indigo-300" />班级下发课程包</h3>
+        <div className="space-y-2">
+          {releasedPacks.map(pack => <details key={pack.id} className="rounded-xl border border-line px-3 py-2">
+            <summary className="cursor-pointer break-words text-[13px] font-semibold text-white">{pack.name}
+              <span className="ml-2 text-[11.5px] font-normal text-mut">{pack.units.length} 个知识单元 · {pack.labs.length} 个实验</span>
+            </summary>
+            <div className="mt-2"><CoursePackContents pack={pack} linked /></div>
+          </details>)}
+        </div>
+      </section>}
 
       {/* ===== KPI ===== */}
       <div className="mt-5 grid grid-cols-2 gap-3.5 xl:grid-cols-4">

@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useCallback, useEffect, useRef } from 'react'
 import { CheckCircle2 } from 'lucide-react'
+import { readCoursePacks, saveCoursePacks } from './coursePacks'
 
 const Ctx = createContext(null)
 export const useApp = () => useContext(Ctx)
@@ -12,6 +13,7 @@ export function AppProvider({ children }) {
   const [theme, setTheme] = useState(() => {             // light | dark（localStorage 持久化，默认浅色）
     try { return localStorage.getItem('aibox-theme') === 'dark' ? 'dark' : 'light' } catch { return 'light' }
   })
+  const [coursePacks, setCoursePacks] = useState(readCoursePacks)
   const [toasts, setToasts] = useState([])
   const timers = useRef({})
 
@@ -34,7 +36,12 @@ export function AppProvider({ children }) {
     setRole(r)
   }, [])
 
-  const value = { role, switchRole, assistMode, setAssistMode, theme, toggleTheme, toast }
+  const updateCoursePacks = packs => {
+    setCoursePacks(packs)
+    return saveCoursePacks(packs)
+  }
+
+  const value = { role, switchRole, assistMode, setAssistMode, theme, toggleTheme, toast, coursePacks, updateCoursePacks }
 
   return (
     <Ctx.Provider value={value}>

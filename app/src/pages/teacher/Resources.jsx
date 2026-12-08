@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import CoursePackList from './CoursePackList'
 import {
   Library, FlaskConical, Clock, Link2, Search, Plus, Eye, Upload,
   BookMarked, Shapes, GraduationCap, Package, PlayCircle, FileText, Database, Send,
@@ -17,8 +19,11 @@ const INNER_TABS = [
 const matIcon = { video: PlayCircle, doc: FileText, data: Database }
 
 export default function Resources() {
-  const { toast } = useApp()
-  const [source, setSource] = useState('box')     // box 盒子自带 | mine 我的
+  const { toast, coursePacks } = useApp()
+  const [params, setParams] = useSearchParams()
+  const tabParam = params.get('tab')
+  const source = ['mine', 'packs'].includes(tabParam) ? tabParam : 'box'
+  const setSource = value => setParams(value === 'box' ? {} : { tab: value }, { replace: true })
   const [tab, setTab] = useState('units')
   const [dom, setDom] = useState('all')
   const [type, setType] = useState('all')
@@ -46,12 +51,12 @@ export default function Resources() {
         </span>
         <div>
           <h2 className="text-[16px] font-bold text-white">教学资源</h2>
-          <p className="text-[11.5px] text-faint">盒子自带的最小知识单元 / 实验 / 模板，叠加老师上传的校本资源</p>
+          <p className="text-[11.5px] text-faint">查看教学素材和生成的课程包，选择课程包下发到班级</p>
         </div>
-        <div className="ml-auto flex items-center gap-2">
+        {source !== 'packs' && <div className="ml-auto flex items-center gap-2">
           <button className="btn-ghost" onClick={() => toast('新建单元向导（演示）')}><Plus size={13} /> 新建单元</button>
           <button className="btn-gradient" onClick={() => toast('上传到盒子本地存储（演示）')}><Upload size={13} /> 上传资源</button>
-        </div>
+        </div>}
       </div>
 
       {/* 来源切换 */}
@@ -65,29 +70,31 @@ export default function Resources() {
             <Upload size={12} className="mr-1 inline" />我的
             <b className="num ml-1 opacity-70">{myMaterials.length}</b>
           </button>
+          <button className={`seg-item ${source === 'packs' ? 'on' : ''}`} onClick={() => setSource('packs')}>
+            <BookMarked size={12} className="mr-1 inline" />课程包
+            <b className="num ml-1 opacity-70">{coursePacks.length}</b>
+          </button>
         </div>
 
-        {source === 'box' ? (
-          <>
-            <div className="seg">
-              {INNER_TABS.map(t => (
-                <button key={t.key} className={`seg-item ${tab === t.key ? 'on' : ''}`} onClick={() => setTab(t.key)}>
-                  <t.icon size={12} className="mr-1 inline" />{t.label}
-                  <b className="num ml-1 opacity-70">{t.total}</b>
-                </button>
-              ))}
-            </div>
-            {tab !== 'tpl' && (
-              <div className="relative ml-auto">
-                <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-faint" />
-                <input className="input w-44 pl-8" placeholder="搜索标题 / 标签…" value={q} onChange={e => setQ(e.target.value)} />
-              </div>
-            )}
-          </>
-        ) : (
-          <span className="ml-auto text-[12px] text-faint">存储于盒子本地 · 学生端仅可见已下发资源</span>
+        <div className="seg flex-wrap" aria-label="盒子自带资源">
+          {INNER_TABS.map(t => (
+            <button key={t.key} className={`seg-item ${source === 'box' && tab === t.key ? 'on' : ''}`}
+              aria-pressed={source === 'box' && tab === t.key}
+              onClick={() => { setTab(t.key); setSource('box') }}>
+              <t.icon size={12} className="mr-1 inline" />{t.label}
+              <b className="num ml-1 opacity-70">{t.total}</b>
+            </button>
+          ))}
+        </div>
+        {source === 'box' && tab !== 'tpl' && (
+          <div className="relative ml-auto">
+            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-faint" />
+            <input className="input w-44 pl-8" placeholder="搜索标题 / 标签…" value={q} onChange={e => setQ(e.target.value)} />
+          </div>
         )}
+        {source === 'mine' && <span className="ml-auto text-[12px] text-faint">存储于盒子本地 · 学生端仅可见已下发资源</span>}
       </div>
+      {source === 'packs' && <CoursePackList />}
 
       {/* ===== 盒子自带 ===== */}
       {source === 'box' && tab === 'units' && (
