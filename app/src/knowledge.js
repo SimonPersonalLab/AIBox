@@ -127,6 +127,11 @@ export const unitContent = {
 }
 
 /* ---------- 实验库（标注所需知识单元） ---------- */
+export const campusRagLabCopy = Object.freeze({
+  title: '知识库 · 校园问答 Agent（RAG）',
+  desc: '以《2026 校园教务与图书馆服务手册》为语料，构建「有依据、会引用、敢拒答」的校园问答 Agent：完成切片调优、向量检索、拒答边界测试与自定义节点实操。',
+})
+
 export const labs = [
   { no: 1, code: 'L1', title: '商业洞察 · AI 行业研究工作台', diff: 2, hours: 2, tags: ['提示工程', '结构化输出'], requires: ['u6'],
     desc: '分别用 Zero-shot / Few-shot / CoT 三种提示策略产出结构化研究简报，量化对比输出质量，沉淀 Prompt 资产库。' },
@@ -138,8 +143,7 @@ export const labs = [
     desc: 'RFM 建模 + K-Means 聚类，AI 生成分层触达文案，用 ROI 模拟器测算并择优。' },
   { no: 5, code: 'L5', title: '风控卫士 · 信贷违约预测与公平性审计', diff: 4, hours: 2, tags: ['分类模型', '模型审计'], requires: ['u13', 'u4'],
     desc: '构建违约模型后调整放款阈值，权衡误伤与放过的业务代价，完成特征公平性审计。' },
-  { no: 6, code: 'L6', title: '知识中枢 · 企业制度问答 Agent（RAG）', diff: 3, hours: 2, tags: ['RAG', '幻觉治理'], requires: ['u15', 'u16'],
-    desc: '以《员工手册》为语料构建有依据、会引用、敢拒答的问答 Agent，完成分段调优与拒答边界测试。' },
+  { no: 6, code: 'L6', ...campusRagLabCopy, diff: 3, hours: 2, tags: ['RAG', '幻觉治理'], requires: ['u15', 'u16'] },
   { no: 7, code: 'L7', title: '自主智能体 · 经营分析 Agent', diff: 4, hours: 2, tags: ['Function Call', '多步推理'], requires: ['u18'],
     desc: '构建能读 CSV、调工具、多步推理的 Agent：一句「华东区 Q3 毛利率为何下滑」，它自己查数算数画图写结论。' },
   { no: 8, code: 'L8', title: '终极挑战 · 商业沙盘对抗赛', diff: 5, hours: 2, tags: ['综合项目', '沙盘对抗'], requires: ['u19', 'u20'],

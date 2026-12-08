@@ -1,3 +1,5 @@
+import { campusRagLabCopy } from './knowledge.js'
+
 /* ================= Mock 数据层（演示用） ================= */
 
 /* ---------- 学生端：8 个进阶实验 ---------- */
@@ -33,9 +35,8 @@ export const experiments = [
     deliver: '违约模型 + 阈值决策分析 + 公平性审计报告',
   },
   {
-    no: 6, code: 'L6', title: '知识中枢 · 企业制度问答 Agent（RAG）', diff: 3, st: 'doing', score: null, week: '第6周 · 本周', hours: 2,
+    no: 6, code: 'L6', ...campusRagLabCopy, diff: 3, st: 'doing', score: null, week: '第6周 · 本周', hours: 2,
     tags: ['RAG', '幻觉治理'],
-    desc: '以《腾达科技员工手册》为语料，构建「有依据、会引用、敢拒答」的制度问答 Agent：完成分段调优、混合检索、拒答边界测试与有无知识库的对照实验。',
     deliver: 'RAG Agent + 引用/拒答测试记录 + 对照分析',
   },
   {

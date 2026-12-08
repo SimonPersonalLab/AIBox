@@ -4,6 +4,7 @@ import { experiments } from '../../data'
 import { coursePack, labs, unitById } from '../../knowledge'
 import { Diff } from '../../components/ui'
 import { useApp } from '../../context'
+import { DEFAULT_RAG_COURSE } from '../../features/rag-studio/ragStudioState'
 
 const stMeta = {
   done: { badge: 'badge-ok', label: '已完成', icon: CheckCircle2, iconCls: 'text-emerald-300' },
@@ -38,10 +39,16 @@ export default function Labs() {
           const st = stMeta[e.st]
           const inPack = coursePack.labs.includes(l.no)
           const ready = l.requires.every(r => unitById(r).status === 'mastered')
+          const isRagLab = l.no === 6
           return (
             <div key={l.no}
+              role={isRagLab ? 'link' : undefined} tabIndex={isRagLab ? 0 : undefined}
+              onKeyDown={isRagLab ? event => {
+                if (event.key === 'Enter') nav(DEFAULT_RAG_COURSE)
+              } : undefined}
               onClick={() => {
-                if (e.st === 'done' && l.no !== 6) return toast('原型演示 L6 完整页面，其余实验页面结构相同')
+                if (isRagLab) return nav(DEFAULT_RAG_COURSE)
+                if (e.st === 'done') return toast('原型演示 L6 完整页面，其余实验页面结构相同')
                 nav(`/student/exp/${l.no}`)
               }}
               className={`glass glass-hover group animate-fade-up cursor-pointer p-5 ${!inPack ? 'opacity-80' : ''}`}
@@ -77,8 +84,9 @@ export default function Labs() {
                     </div>
                     <span className="flex items-center gap-2">
                       {e.st === 'done' && <span className="num text-[12px] text-emerald-300">{e.score} 分</span>}
-                      {e.st === 'doing' && !ready && <span className="badge-locked"><Lock size={10} />先修中</span>}
-                      {e.st === 'doing' && ready && <span className="badge-pri">继续实验 →</span>}
+                      {isRagLab && <span className="badge-pri">进入工作台 →</span>}
+                      {!isRagLab && e.st === 'doing' && !ready && <span className="badge-locked"><Lock size={10} />先修中</span>}
+                      {!isRagLab && e.st === 'doing' && ready && <span className="badge-pri">继续实验 →</span>}
                     </span>
                   </div>
                 </div>

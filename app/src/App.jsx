@@ -9,7 +9,9 @@ import UnitDetail from './pages/student/UnitDetail'
 import Resources from './pages/student/Resources'             // 课程资源
 import Labs from './pages/student/Labs'                       // 课程实验
 import ExperimentDetail from './pages/student/ExperimentDetail'
-import Editor from './pages/student/Editor'                   // 我的智能体
+import RagCourseStudio from './features/rag-studio/RagCourseStudio'
+import RagLabCanvas from './features/rag-studio/RagLabCanvas'
+import { RAG_COURSE_PATHS, RAG_EDITOR_PATH } from './features/rag-studio/ragStudioState'
 import Grades from './pages/student/Grades'                   // 成绩与评语
 import JupyterSandbox from './pages/student/JupyterSandbox'  // Jupyter 沙箱
 /* 教师端 */
@@ -41,7 +43,8 @@ function Shell() {
         <Route path="/student/resources" element={<Resources />} />
         <Route path="/student/labs" element={<Labs />} />
         <Route path="/student/exp/:no" element={<ExperimentDetail />} />
-        <Route path="/student/editor" element={<Editor />} />
+        {RAG_COURSE_PATHS.map(path => <Route key={path} path={path} element={<RagCourseStudio />} />)}
+        <Route path={RAG_EDITOR_PATH} element={<RagLabCanvas mode="sandbox" />} />
         <Route path="/student/grades" element={<Grades />} />
         <Route path="/student/jupyter" element={<JupyterSandbox />} />
         {/* ===== 教师端 ===== */}
