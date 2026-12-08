@@ -164,7 +164,7 @@ export default function Home() {
           {/* 未安排的实验 */}
           <p className="mb-2 mt-4 flex items-center gap-1.5 text-[11.5px] text-faint"><Info size={11} /> 老师本学期暂缓的实验（可申请开通）</p>
           <div className="space-y-2">
-            {labs.filter(l => !coursePack.labs.includes(l.no) && !releasedPacks.some(pack => pack.labs.includes(l.no))).map(l => (
+            {labs.filter(l => !coursePack.labs.includes(l.no)).map(l => (
               <div key={l.no} className="flex items-center gap-2.5 rounded-xl border border-dashed border-line p-2.5 opacity-75">
                 <span className="num w-8 shrink-0 rounded-lg bg-white/5 py-0.5 text-center text-[11px] font-bold text-faint">{l.code}</span>
                 <span className="min-w-0 flex-1 truncate text-[12px] text-mut">{l.title.split(' · ')[1]}</span>

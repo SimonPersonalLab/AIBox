@@ -3,7 +3,7 @@ import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom'
 import {
   Box, GraduationCap, Presentation, Award, Bot, FlaskConical,
   Users, Activity, Settings, ChevronLeft, Sparkles, Coins,
-  Network, Library, Blocks, Sun, Moon, ListTodo, FolderOpen, PenLine, TrendingDown,
+  Network, Library, Blocks, Sun, Moon, ListTodo, FolderOpen, PenLine, TrendingDown, Terminal,
 } from 'lucide-react'
 import { useApp } from '../context'
 import { Avatar } from './ui'
@@ -14,6 +14,7 @@ const studentNav = [
   { to: '/student/resources', icon: FolderOpen, label: '课程资源' },
   { to: '/student/labs', icon: FlaskConical, label: '课程实验', group: '动手实践' },
   { to: '/student/editor', icon: Bot, label: '我的智能体' },
+  { to: '/student/jupyter', icon: Terminal, label: 'Jupyter 实验', soon: true },
   { to: '/student/grades', icon: Award, label: '成绩与评语', group: '反馈评价' },
 ]
 
