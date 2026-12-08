@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { Link } from 'react-router-dom'
 import {
   Blocks, Wand2, Plus, X, Clock, AlertTriangle, CheckCircle2,
-  FlaskConical, GraduationCap, Send, RotateCcw, Sparkles, Users,
-  Bot, Loader2, Target,
+  FlaskConical, GraduationCap, RotateCcw, Sparkles,
 } from 'lucide-react'
 import { coursePack, domains, labs, templates, typeMeta, unitById, units } from '../../knowledge'
 import { Diff } from '../../components/ui'
+import CoursePackContents from '../../components/CoursePackContents'
+import { coursePackHours } from '../../coursePacks'
 import { useApp } from '../../context'
 
 /* 模板 → 单元集合映射（演示用） */
@@ -80,61 +83,97 @@ const recommendPlan = (goal, hourLimit) => {
       const d = opt.shift(); ids = ids.filter(x => x !== d); dropped.push(d.replace('u', 'U'))
     }
     while (hoursOf(ids, labNos) > hourLimit && labNos.length > 1) {
-      const no = labNos.filter(n => n !== prim.coreLab)
+      const no = labNos.filter(n => n !== prim?.coreLab)
         .sort((a, b) => labs.find(l => l.no === b).diff - labs.find(l => l.no === a).diff)[0]
       labNos = labNos.filter(n => n !== no); dropped.push('L' + no)
     }
   }
 
   const totalH = hoursOf(ids, labNos)
-  const coreLabCode = labs.find(l => l.no === prim?.coreLab)?.code
-  const read = domAll
-    ? '未识别到明确方向词，已按「经管通识」给出全覆盖方案；可以在目标里补充学科 / 岗位 / 项目关键词（如知识库、营销、风控），获得更精准的组合'
-    : `识别到关键词「${matched[0].hits.join(' / ')}」→ 主攻 ${prim.label}方向，以 ${coreLabCode} 作为毕业实验收口${matched.length > 1 ? `；兼顾 ${matched.slice(1).map(x => x.r.label).join('、')}` : ''}`
-  const stages = [
-    { name: '① 认知筑基', desc: '所有方向的共同地基：能力边界 · 原理 · 成本意识', ids: ids.filter(id => unitById(id).dom === 'base') },
-    { name: `② 核心方法${prim ? ' · ' + prim.label : ''}`, desc: prim ? prim.focus : '六大领域方法全覆盖', ids: ids.filter(id => unitById(id).dom !== 'base') },
-    { name: '③ 实战检验', desc: '用项目实验串联技能，以产出物验收学习目标', labs: labNos },
-  ]
-  return { title: prim?.title || '经管通识 · AI 定制', read, stages, units: ids, labs: labNos, totalH, dropped, hourLimit }
+  return { title: prim?.title || '经管通识 · AI 定制', units: ids, labs: labNos, totalH, hourLimit }
 }
 
 export default function CourseBuilder() {
-  const { toast } = useApp()
-  const [selUnits, setSelUnits] = useState(coursePack.units)
-  const [selLabs, setSelLabs] = useState(coursePack.labs)
+  const { toast, coursePacks, updateCoursePacks } = useApp()
+  const generatedPack = coursePacks[0]
+  const [selUnits, setSelUnits] = useState(() => generatedPack?.units ?? coursePack.units)
+  const [selLabs, setSelLabs] = useState(() => generatedPack?.labs ?? coursePack.labs)
   const [pickTab, setPickTab] = useState('units')
   const [pickDom, setPickDom] = useState('all')
-  const [packName, setPackName] = useState('营销智能应用 · 定制版')
+  const [packName, setPackName] = useState(() => generatedPack?.name ?? '营销智能应用 · 定制版')
 
-  /* ===== AI 智能推荐状态 ===== */
+  const [panel, setPanel] = useState(null)
   const [goalText, setGoalText] = useState('')
   const [hourLimit, setHourLimit] = useState(0)
-  const [aiBusy, setAiBusy] = useState(false)
-  const [aiSteps, setAiSteps] = useState([])
   const [aiPlan, setAiPlan] = useState(null)
-  const [appliedPlan, setAppliedPlan] = useState(null)
-  const timers = useRef([])
-  const clearTimers = () => { timers.current.forEach(clearTimeout); timers.current = [] }
-  useEffect(() => clearTimers, [])
+  const draftMenu = useRef(null)
+  const panelTrigger = useRef(null)
+  const panelDialog = useRef(null)
+  const empty = selUnits.length === 0 && selLabs.length === 0
+  const normalizedName = packName.trim()
+  const isGenerated = coursePacks.some(pack => pack.name === normalizedName
+    && pack.units.length === selUnits.length
+    && pack.units.every((id, index) => id === selUnits[index])
+    && pack.labs.length === selLabs.length
+    && pack.labs.every((no, index) => no === selLabs[index]))
 
-  const genPlan = () => {
-    const goal = goalText.trim()
-    if (!goal) { toast('先说说你的教学目标，例如「搭建企业知识库问答机器人」', 'warn'); return }
-    clearTimers(); setAiPlan(null); setAiSteps([]); setAiBusy(true); setAppliedPlan(null)
-    const stepTexts = [
-      '解析教学目标，提取关键意图…',
-      '匹配内容库 6 大领域 · 20 个知识单元 · 8 个实验…',
-      '计算依赖闭包，校验先修链路…',
-      '平衡学时与难度梯度，生成组合方案…',
-    ]
-    stepTexts.forEach((s, i) => timers.current.push(setTimeout(() => setAiSteps(p => [...p, s]), 420 * (i + 1))))
-    timers.current.push(setTimeout(() => { setAiBusy(false); setAiPlan(recommendPlan(goal, hourLimit)) }, 420 * stepTexts.length + 480))
+
+  const restorePack = () => {
+    const pack = generatedPack ?? coursePack
+    setSelUnits(pack.units)
+    setSelLabs(pack.labs)
+    setPackName(pack.name)
+    toast(generatedPack ? '已恢复上次生成的课程包' : '已恢复初始编排')
   }
 
-  const applyPlan = p => {
-    setSelUnits(p.units); setSelLabs(p.labs); setPackName(p.title); setAppliedPlan(p.title)
-    toast(`已应用 AI 方案「${p.title}」：${p.units.length} 单元 + ${p.labs.length} 实验 · ${p.totalH} 学时`, 'ok')
+  useEffect(() => {
+    if (!panel) return
+    const dialog = panelDialog.current
+    dialog.focus()
+    const handleKey = event => {
+      if (event.key === 'Escape') setPanel(null)
+      if (event.key !== 'Tab') return
+      const controls = [...dialog.querySelectorAll('button:not(:disabled), input:not(:disabled)')]
+      const first = controls[0]
+      const last = controls.at(-1)
+      const edge = event.shiftKey ? first : last
+      if (!controls.includes(document.activeElement) || document.activeElement === edge) {
+        event.preventDefault()
+        const next = event.shiftKey ? last : first
+        next?.focus()
+      }
+    }
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    window.addEventListener('keydown', handleKey)
+    return () => {
+      document.body.style.overflow = previousOverflow
+      window.removeEventListener('keydown', handleKey)
+      if (panelTrigger.current?.isConnected) panelTrigger.current.focus()
+      else (draftMenu.current?.querySelector('summary') ?? document.getElementById('course-pack-name'))?.focus()
+    }
+  }, [panel])
+
+  const openPanel = (mode, event) => {
+    panelTrigger.current = draftMenu.current?.open ? draftMenu.current.querySelector('summary') : event.currentTarget
+    if (draftMenu.current) draftMenu.current.open = false
+    setAiPlan(null)
+    setPanel(mode)
+  }
+
+  const genPlan = event => {
+    event.preventDefault()
+    const goal = goalText.trim()
+    if (!goal) return
+    setAiPlan(recommendPlan(goal, hourLimit))
+  }
+
+  const applyDraft = (title, nextUnits, nextLabs) => {
+    setSelUnits(nextUnits)
+    setSelLabs(nextLabs)
+    setPackName(title)
+    setPanel(null)
+    toast(`已应用草案「${title}」，可继续调整`)
   }
 
   /* ===== 依赖校验 ===== */
@@ -154,6 +193,16 @@ export default function CourseBuilder() {
     return list
   }, [selUnits, selLabs])
 
+  const canGenerate = !empty && normalizedName && issues.length === 0 && !isGenerated
+
+  const generatePack = () => {
+    if (!canGenerate) return
+    const pack = { id: `pack-${coursePacks.length + 1}`, name: normalizedName, units: selUnits, labs: selLabs }
+    setPackName(pack.name)
+    const saved = updateCoursePacks([pack, ...coursePacks])
+    toast(saved ? `已生成「${pack.name}」，可到教学资源查看` : '课程包已生成，当前浏览器无法在刷新后保留。', saved ? 'ok' : 'warn')
+  }
+
   /* ===== 学时统计 ===== */
   const unitMin = selUnits.reduce((s, id) => s + unitById(id).min, 0)
   const labH = selLabs.reduce((s, no) => s + labs.find(l => l.no === no).hours, 0)
@@ -161,8 +210,20 @@ export default function CourseBuilder() {
 
   const toggleUnit = id => setSelUnits(p => p.includes(id) ? p.filter(x => x !== id) : [...p, id])
   const toggleLab = no => setSelLabs(p => p.includes(no) ? p.filter(x => x !== no) : [...p, no])
-  const addIds = ids => setSelUnits(p => [...new Set([...p, ...ids])])
-  const applyTpl = t => { setSelUnits(t.units); setSelLabs(t.labs); toast(`已套用模板「${t.name}」，可继续增删`) }
+  const missingFor = issue => [...depClosure(issue.miss)].filter(id => !selUnits.includes(id))
+  const describeChanges = (nextUnits, nextLabs) => {
+    const diff = [
+      ['新增', nextUnits.filter(id => !selUnits.includes(id)), nextLabs.filter(no => !selLabs.includes(no))],
+      ['移除', selUnits.filter(id => !nextUnits.includes(id)), selLabs.filter(no => !nextLabs.includes(no))],
+    ]
+    return diff.filter(([, unitIds, labNos]) => unitIds.length || labNos.length)
+      .map(([action, unitIds, labNos]) => `${action} ${[unitIds.length && `${unitIds.length} 个知识单元`, labNos.length && `实验 ${labNos.map(no => 'L' + no).join('、')}`].filter(Boolean).join('、')}`)
+  }
+  const [templateIndex, setTemplateIndex] = useState(0)
+  const template = tplSets[templateIndex]
+  const draft = panel === 'template' ? { ...template, title: template.name } : aiPlan
+  const changes = draft ? describeChanges(draft.units, draft.labs) : []
+  const overLimit = panel === 'goal' && aiPlan && aiPlan.hourLimit > 0 && aiPlan.totalH > aiPlan.hourLimit
 
   const picker = pickTab === 'units'
     ? units.filter(u => pickDom === 'all' || u.dom === pickDom)
@@ -177,165 +238,18 @@ export default function CourseBuilder() {
         </span>
         <div>
           <h2 className="text-[16px] font-bold text-white">课程编排器</h2>
-          <p className="text-[11.5px] text-faint">说出学习目的由 AI 智能推荐组合，或从内容库自由挑选 → 依赖自动校验 → 一键下发到班级</p>
+          <p className="text-[11.5px] text-faint">从内容库挑选单元和实验，完成先修校验后生成课程包。</p>
         </div>
-        <div className="ml-auto flex items-center gap-2">
-          <button className="btn-ghost" onClick={() => { setSelUnits(coursePack.units); setSelLabs(coursePack.labs); toast('已恢复为当前在用课程包') }}>
-            <RotateCcw size={13} /> 还原在用
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          <Link className="btn-ghost" to="/teacher/resources?tab=packs">查看课程包</Link>
+          <button className="btn-ghost" onClick={restorePack}>
+            <RotateCcw size={13} /> {generatedPack ? '恢复已生成' : '还原编排'}
           </button>
-          <button className="btn-gradient"
-            onClick={() => (issues.length
-              ? toast(`还有 ${issues.length} 个依赖问题未处理，请先解决`, 'warn')
-              : toast(`「${packName}」已下发到 工商 2401（38 人）· 学生端即时生效`, 'ok'))}>
-            <Send size={13} /> 下发到班级
-          </button>
-        </div>
-      </div>
-
-      {/* 模板快选 */}
-      <div className="glass mb-4 flex flex-wrap items-center gap-2.5 p-3.5">
-        <span className="flex items-center gap-1.5 text-[12px] text-mut"><Wand2 size={13} className="text-violet-300" /> 快速套用模板：</span>
-        {tplSets.map(t => (
-          <button key={t.name} onClick={() => applyTpl(t)}
-            className="rounded-lg border border-line bg-white/[0.02] px-2.5 py-1.5 text-[11.5px] text-slate-300 transition-colors hover:border-violet-400/40 hover:text-violet-200">
-            {t.name}<span className="num ml-1.5 text-faint">{t.units.length}U+{t.labs.length}L</span>
-          </button>
-        ))}
-        <span className="ml-auto flex items-center gap-1.5 text-[11px] text-faint"><Users size={11} />目标：工商 2401 · 38 人</span>
-      </div>
-
-      {/* ===== AI 智能推荐 ===== */}
-      <div className="glass mb-4 p-3.5">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-violet-400/10 ring-1 ring-inset ring-violet-400/25">
-            <Bot size={16} className="text-violet-300" />
-          </span>
-          <div className="mr-1 shrink-0">
-            <h4 className="flex items-center gap-1.5 text-[13px] font-bold text-white">
-              AI 智能推荐
-              <span className="badge-pri !px-1.5 !py-0 !text-[9px]">Beta</span>
-            </h4>
-            <p className="text-[10.5px] text-faint">说出学习目的，AI 基于内容库组合「单元 + 实验」并自动校验依赖</p>
-          </div>
-          <input
-            className="input min-w-[240px] flex-1 !py-1.5 text-[12px]"
-            placeholder="例如：我想让学生期末能搭建一个企业知识库问答机器人"
-            value={goalText}
-            onChange={e => setGoalText(e.target.value)}
-            onKeyDown={e => e.key === 'Enter' && genPlan()}
-          />
-          <div className="flex shrink-0 items-center gap-0.5 rounded-lg border border-line bg-white/[0.02] p-0.5">
-            <span className="px-1.5 text-[10px] text-faint">学时上限</span>
-            {[0, 8, 12, 16].map(h => (
-              <button key={h} onClick={() => setHourLimit(h)}
-                className={`num rounded-md px-1.5 py-0.5 text-[10.5px] transition-colors ${hourLimit === h ? 'bg-violet-400/20 text-violet-200' : 'text-faint hover:text-slate-300'}`}>
-                {h === 0 ? '不限' : h}
-              </button>
-            ))}
-          </div>
-          <button className={`btn-gradient shrink-0 ${aiBusy ? 'pointer-events-none opacity-60' : ''}`} onClick={genPlan}>
-            {aiBusy ? <Loader2 size={13} className="animate-spin" /> : <Sparkles size={13} />}
-            {aiBusy ? '生成中…' : '生成方案'}
+          <button className="btn-gradient disabled:cursor-not-allowed disabled:opacity-50" disabled={!canGenerate} onClick={generatePack}>
+            {isGenerated ? <CheckCircle2 size={13} /> : <Blocks size={13} />}
+            {isGenerated ? '课程包已生成' : '生成课程包'}
           </button>
         </div>
-
-        {/* 示例目标 */}
-        <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-          <span className="text-[10.5px] text-faint">试试：</span>
-          {sampleGoals.map(s => (
-            <button key={s} onClick={() => setGoalText(s)}
-              className="rounded-lg border border-line bg-white/[0.02] px-2 py-0.5 text-[10.5px] text-mut transition-colors hover:border-violet-400/40 hover:text-violet-200">
-              {s}
-            </button>
-          ))}
-        </div>
-
-        {/* 思考过程 */}
-        {aiBusy && (
-          <div className="mt-3 space-y-1.5 rounded-xl border border-violet-400/20 bg-violet-400/[0.04] p-3">
-            {aiSteps.map((s, i) => (
-              <div key={i} className="animate-fade-up flex items-center gap-2 text-[11.5px] text-slate-300">
-                {i === aiSteps.length - 1
-                  ? <Loader2 size={11} className="animate-spin shrink-0 text-violet-300" />
-                  : <CheckCircle2 size={11} className="shrink-0 text-emerald-300" />}
-                {s}
-              </div>
-            ))}
-          </div>
-        )}
-
-        {/* 推荐结果 */}
-        {aiPlan && (
-          <div className="animate-fade-up mt-3 rounded-xl border border-violet-400/20 bg-violet-400/[0.04] p-3.5">
-            <div className="flex items-start gap-2.5">
-              <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-violet-400/15">
-                <Bot size={13} className="text-violet-300" />
-              </span>
-              <p className="min-w-0 flex-1 text-[12px] leading-relaxed text-slate-300">{aiPlan.read}</p>
-            </div>
-
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-              <b className="text-[13.5px] font-bold text-white">{aiPlan.title}</b>
-              {appliedPlan === aiPlan.title
-                ? <span className="badge-ok !py-0.5"><CheckCircle2 size={9} className="mr-0.5 inline" />已应用</span>
-                : <span className="badge-doing !py-0.5">未应用</span>}
-              <span className="badge-info num !py-0.5">{aiPlan.units.length} 单元</span>
-              <span className="badge-pri num !py-0.5">{aiPlan.labs.length} 实验</span>
-              <span className="badge-ok num !py-0.5"><Clock size={9} className="mr-0.5 inline" />{aiPlan.totalH} 学时</span>
-              <span className="badge-ok !py-0.5"><CheckCircle2 size={9} className="mr-0.5 inline" />依赖校验通过</span>
-              <div className="ml-auto flex items-center gap-2">
-                <button className="btn-ghost !py-1" onClick={() => setAiPlan(null)}>收起</button>
-                <button className="btn-gradient !py-1.5" onClick={() => applyPlan(aiPlan)}>
-                  <Sparkles size={12} /> 应用到编排器
-                </button>
-              </div>
-            </div>
-
-            {/* 三阶段学习路径 */}
-            <div className="mt-3 grid gap-2 lg:grid-cols-3">
-              {aiPlan.stages.map(st => (
-                <div key={st.name} className="rounded-xl border border-line bg-white/[0.02] p-2.5">
-                  <div className="flex items-center gap-1.5 text-[11.5px] font-bold text-white">
-                    <Target size={11} className="text-violet-300" />{st.name}
-                  </div>
-                  <p className="mt-1 text-[10px] leading-relaxed text-faint">{st.desc}</p>
-                  <div className="mt-2 flex flex-wrap gap-1">
-                    {st.ids?.map(id => {
-                      const u = unitById(id)
-                      const d = domains.find(x => x.key === u.dom)
-                      return (
-                        <span key={id} title={u.title}
-                          className="num flex items-center gap-1 rounded-lg border border-line bg-white/[0.03] px-1.5 py-0.5 text-[10.5px] text-mut">
-                          <span className="h-1.5 w-1.5 rounded-full" style={{ background: d.color }} />
-                          {id.replace('u', 'U')}
-                        </span>
-                      )
-                    })}
-                    {st.labs?.map(no => {
-                      const l = labs.find(x => x.no === no)
-                      return (
-                        <span key={no} title={l.title}
-                          className="num flex items-center gap-1 rounded-lg border border-cyan-400/30 bg-cyan-400/[0.06] px-1.5 py-0.5 text-[10.5px] text-cyan-200">
-                          {l.code}
-                        </span>
-                      )
-                    })}
-                    {!st.ids?.length && !st.labs?.length && (
-                      <span className="text-[10.5px] text-faint">按需从内容库补充</span>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            {aiPlan.dropped.length > 0 && (
-              <p className="mt-2 text-[10.5px] text-amber-200/80">
-                已按 {aiPlan.hourLimit} 学时上限精简：移除 {aiPlan.dropped.join(' / ')}（可放宽上限后重新生成）
-              </p>
-            )}
-            <p className="mt-2 text-[10.5px] text-faint">方案仅供参考：应用后仍可在下方手动增删，最终以下发结果为准。</p>
-          </div>
-        )}
       </div>
 
       <div className="grid gap-4 xl:grid-cols-[1fr_400px]">
@@ -411,12 +325,35 @@ export default function CourseBuilder() {
         </div>
 
         {/* ===== 右：课程包预览 ===== */}
-        <div className="space-y-4">
-          {/* 校验 + 学时 */}
-          <div className="glass p-4">
-            <div className="mb-3 flex items-center gap-2">
-              <Sparkles size={14} className="text-indigo-300" />
-              <input className="input flex-1 !py-1.5 text-[13px] font-semibold" value={packName} onChange={e => setPackName(e.target.value)} />
+        <section aria-labelledby="course-pack-preview" className="glass min-w-0 self-start p-4">
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <h3 id="course-pack-preview" className="flex items-center gap-1.5 text-[14px] font-bold text-white"><Blocks size={15} className="text-indigo-300" />课程包预览</h3>
+              {!empty && (
+                <details ref={draftMenu} className="relative">
+                  <summary className="btn-ghost !py-1 cursor-pointer">生成草案 ▾</summary>
+                  <div className="modal-panel absolute right-0 top-full z-10 mt-1 grid min-w-[155px] gap-1 rounded-xl p-1.5">
+                    <button className="btn-ghost !py-1.5 whitespace-nowrap" onClick={event => openPanel('goal', event)}><Sparkles size={13} />按教学目标生成</button>
+                    <button className="btn-ghost !py-1.5 whitespace-nowrap" onClick={event => openPanel('template', event)}><Wand2 size={13} />套用模板</button>
+                  </div>
+                </details>
+              )}
+            </div>
+            {empty ? (
+              <div className="px-2 py-9 text-center">
+                <span className="mx-auto mb-3 flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-400/10 text-indigo-300"><Sparkles size={17} /></span>
+                <h3 className="text-[16px] font-bold text-white">开始编排课程</h3>
+                <p className="mb-4 mt-1 text-[11.5px] text-mut">在内容库添加知识单元或实验，也可以用草案起步。</p>
+                <div className="flex flex-wrap justify-center gap-2">
+                  <button className="btn-gradient" onClick={event => openPanel('goal', event)}>按教学目标生成</button>
+                  <button className="btn-ghost" onClick={event => openPanel('template', event)}>套用模板</button>
+                </div>
+              </div>
+            ) : <>
+            <label htmlFor="course-pack-name" className="mb-1.5 block text-[11.5px] font-semibold text-mut">课程包名称</label>
+            <input id="course-pack-name" placeholder="例如：工商 2401 · 企业知识库问答" className="input mb-2 w-full !py-1.5 text-[13px] font-semibold" value={packName} onChange={e => setPackName(e.target.value)} />
+            <div className="mb-3 flex flex-wrap items-center gap-2 text-[11px] text-faint" aria-live="polite">
+              <span className={isGenerated ? 'badge-ok' : 'badge-info'}>{isGenerated ? '已生成' : '待生成'}</span>
+              <span>{!normalizedName ? '请填写课程包名称' : isGenerated ? '所列内容已写入课程包' : generatedPack ? '编排有变更，可重新生成课程包' : '所选内容将纳入课程包'}</span>
             </div>
             <div className="grid grid-cols-3 gap-2 text-center">
               <div className="rounded-xl border border-line bg-white/[0.02] py-2.5">
@@ -441,76 +378,155 @@ export default function CourseBuilder() {
                 </div>
               ) : (
                 <div className="space-y-1.5">
-                  {issues.map((it, i) => (
-                    <div key={i} className="flex items-center gap-2 rounded-xl border border-amber-400/25 bg-amber-400/[0.06] p-2 text-[11.5px] text-amber-200">
-                      <AlertTriangle size={12} className="shrink-0 text-amber-300" />
-                      <span className="min-w-0 flex-1 truncate">{it.msg}</span>
-                      <button className="badge-doing shrink-0 hover:border-amber-300"
-                        onClick={() => { addIds(it.miss); toast(`已自动补入 ${it.miss.map(m => m.replace('u', 'U')).join(' / ')}`) }}>一键补入</button>
-                    </div>
-                  ))}
+                  {issues.map(issue => {
+                    const missing = missingFor(issue)
+                    const minutes = missing.reduce((sum, id) => sum + unitById(id).min, 0)
+                    const title = issue.kind === 'lab' ? labs.find(lab => lab.no === issue.id).title : unitById(issue.id).title
+                    const label = issue.kind === 'lab' ? `L${issue.id}` : issue.id.toUpperCase()
+                    return (
+                      <div key={label} className="rounded-xl border border-amber-400/25 bg-amber-400/[0.06] p-2.5 text-[11.5px] text-amber-200">
+                        <div className="flex items-start gap-1.5 font-semibold">
+                          <AlertTriangle size={12} className="mt-0.5 shrink-0" />
+                          <span>{label} {title} 缺少 {missing.length} 个先修单元</span>
+                        </div>
+                        <p className="mt-1 text-mut">{missing.map(id => `${id.toUpperCase()} ${unitById(id).title}`).join('、')}</p>
+                        <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-faint">补齐后增加 {minutes} 分钟</span>
+                          <button className="badge-doing" onClick={() => {
+                            setSelUnits(current => [...new Set([...current, ...missing])])
+                            toast(`已补齐 ${missing.length} 个先修单元`)
+                          }}>补齐 {missing.length} 个先修单元</button>
+                        </div>
+                      </div>
+                    )
+                  })}
                 </div>
               )}
             </div>
-          </div>
-
-          {/* 已选单元（按领域分组） */}
-          <div className="glass p-4">
-            <div className="mb-2.5 flex items-center gap-2">
-              <GraduationCap size={13} className="text-indigo-300" />
-              <h4 className="text-[12.5px] font-bold text-white">已选知识单元</h4>
-              <button className="ml-auto text-[10.5px] text-faint hover:text-rose-300" onClick={() => setSelUnits([])}>清空</button>
-            </div>
-            <div className="max-h-[260px] space-y-2.5 overflow-y-auto pr-1">
-              {selUnits.length === 0 && <p className="py-3 text-center text-[11.5px] text-faint">尚未选择任何单元</p>}
-              {domains.map(d => {
-                const ds = selUnits.map(unitById).filter(u => u.dom === d.key)
-                if (!ds.length) return null
-                return (
-                  <div key={d.key}>
-                    <div className="mb-1 flex items-center gap-1.5 text-[10.5px]" style={{ color: d.color }}>
-                      <span className="h-1.5 w-1.5 rounded-full" style={{ background: d.color }} />{d.name}
-                      <span className="num text-faint">{ds.length}</span>
+            <div className="mt-4 border-t border-line pt-3">
+              <div className="mb-2 flex items-center gap-2">
+                <GraduationCap size={13} className="text-indigo-300" />
+                <h4 className="text-[12.5px] font-bold text-white">已选知识单元</h4>
+                <button className="ml-auto text-[10.5px] text-faint hover:text-rose-300" onClick={() => setSelUnits([])}>清空</button>
+              </div>
+              <div className="max-h-[210px] space-y-2.5 overflow-y-auto pr-1">
+                {selUnits.length === 0 && <p className="py-1 text-[11.5px] text-faint">尚未选择知识单元</p>}
+                {domains.map(domain => {
+                  const selected = selUnits.map(unitById).filter(unit => unit.dom === domain.key)
+                  if (!selected.length) return null
+                  return (
+                    <div key={domain.key}>
+                      <div className="mb-1 flex items-center gap-1.5 text-[10.5px]" style={{ color: domain.color }}>
+                        <span className="h-1.5 w-1.5 rounded-full" style={{ background: domain.color }} />{domain.name}
+                      </div>
+                      <ul className="space-y-1">
+                        {selected.map(unit => (
+                          <li key={unit.id} className="flex items-center gap-2 rounded-lg border border-line bg-white/[0.02] px-2 py-1 text-[11.5px] text-slate-300">
+                            <b className="num text-indigo-300">{unit.id.toUpperCase()}</b>
+                            <span className="min-w-0 flex-1">{unit.title}</span>
+                            <span className="shrink-0 text-[10.5px] text-faint">{unit.min} 分钟</span>
+                            <button className="shrink-0 p-1 text-faint hover:text-rose-300" aria-label={`移除 ${unit.title}`} onClick={() => toggleUnit(unit.id)}><X size={11} /></button>
+                          </li>
+                        ))}
+                      </ul>
                     </div>
-                    <div className="flex flex-wrap gap-1.5">
-                      {ds.map(u => (
-                        <span key={u.id} className={`group num flex items-center gap-1 rounded-lg border px-1.5 py-0.5 text-[10.5px] ${selLabs.some(no => labs.find(l => l.no === no).requires.includes(u.id)) ? 'border-cyan-400/30 bg-cyan-400/[0.06] text-cyan-200' : 'border-line bg-white/[0.03] text-mut'}`}
-                          title={u.title}>
-                          {u.id.replace('u', 'U')}
-                          <button className="opacity-40 transition-opacity hover:text-rose-300 group-hover:opacity-100" onClick={() => toggleUnit(u.id)}>
-                            <X size={10} />
-                          </button>
-                        </span>
-                      ))}
+                  )
+                })}
+              </div>
+            </div>
+            <div className="mt-4 border-t border-line pt-3">
+              <div className="mb-2 flex items-center gap-2">
+                <FlaskConical size={13} className="text-cyan-300" />
+                <h4 className="text-[12.5px] font-bold text-white">已选实验</h4>
+                <button className="ml-auto text-[10.5px] text-faint hover:text-rose-300" onClick={() => setSelLabs([])}>清空</button>
+              </div>
+              {selLabs.length === 0 && <p className="py-1 text-[11.5px] text-faint">尚未选择实验</p>}
+              <ul className="max-h-[160px] space-y-1 overflow-y-auto pr-1">
+                {selLabs.map(no => {
+                  const lab = labs.find(item => item.no === no)
+                  const title = lab.title.split(' · ').at(-1)
+                  return (
+                    <li key={no} className="flex items-center gap-2 rounded-lg border border-cyan-400/30 bg-cyan-400/[0.06] px-2 py-1 text-[11.5px] text-cyan-200">
+                      <b className="num">{lab.code}</b><span className="min-w-0 flex-1">{title}</span>
+                      <span className="shrink-0 text-[10.5px] text-faint">{lab.hours} 学时</span>
+                      <button className="shrink-0 p-1 text-faint hover:text-rose-300" aria-label={`移除 ${title}`} onClick={() => toggleLab(no)}><X size={11} /></button>
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
+            </>}
+        </section>
+      </div>
+      {panel && createPortal(
+        <div className="fixed inset-x-0 bottom-0 top-14 z-[80]">
+          <div className="course-draft-mask absolute inset-0" onClick={() => setPanel(null)} />
+          <section ref={panelDialog} role="dialog" aria-modal="true" aria-labelledby="draft-title" tabIndex={-1}
+            className="modal-panel absolute inset-y-0 right-0 flex w-full max-w-[620px] flex-col overflow-y-auto !rounded-none p-4 outline-none">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <h3 id="draft-title" className="text-[16px] font-bold text-white">{panel === 'goal' ? '按教学目标生成' : '套用模板'}</h3>
+                <p className="mt-1 text-[11.5px] text-mut">{panel === 'goal' ? '从内容库组合知识单元与实验' : '选择适合班级教学目标的课程包'}</p>
+              </div>
+              <button className="btn-ghost !py-1" onClick={() => setPanel(null)}>关闭</button>
+            </div>
+            {panel === 'goal' ? (
+              <form className="mt-4 border-t border-line pt-4" onSubmit={genPlan}>
+                <label htmlFor="draft-goal" className="text-[12px] font-semibold text-white">学生最终要完成什么？</label>
+                <input id="draft-goal" className="input mt-1.5 w-full text-[12.5px]" required value={goalText}
+                  placeholder="例如：搭建企业知识库问答助手"
+                  onChange={event => { setGoalText(event.target.value); setAiPlan(null) }} />
+                <div className="mt-3 flex flex-wrap gap-1.5">
+                  {sampleGoals.slice(0, 3).map(goal => (
+                    <button key={goal} type="button" className="btn-ghost !px-2 !py-1 !text-[11px]"
+                      onClick={() => { setGoalText(goal); setAiPlan(null) }}>{goal}</button>
+                  ))}
+                </div>
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="text-[11.5px] text-mut">学时上限</span>
+                    <div className="seg" aria-label="学时上限">
+                      {[0, 8, 12, 16].map(hours => <button key={hours} type="button" aria-pressed={hourLimit === hours}
+                        className={`seg-item ${hourLimit === hours ? 'on' : ''}`}
+                        onClick={() => { setHourLimit(hours); setAiPlan(null) }}>{hours || '不限'}</button>)}
                     </div>
                   </div>
-                )
-              })}
-            </div>
-          </div>
-
-          {/* 已选实验 */}
-          <div className="glass p-4">
-            <div className="mb-2.5 flex items-center gap-2">
-              <FlaskConical size={13} className="text-cyan-300" />
-              <h4 className="text-[12.5px] font-bold text-white">已选实验链路</h4>
-              <button className="ml-auto text-[10.5px] text-faint hover:text-rose-300" onClick={() => setSelLabs([])}>清空</button>
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {selLabs.length === 0 && <p className="py-1 text-[11.5px] text-faint">尚未选择实验</p>}
-              {selLabs.map(no => {
-                const l = labs.find(x => x.no === no)
-                return (
-                  <span key={no} className="group flex items-center gap-1.5 rounded-lg border border-cyan-400/30 bg-cyan-400/[0.06] px-2 py-1 text-[11px] text-cyan-200">
-                    <b className="num">{l.code}</b><span className="max-w-[120px] truncate">{l.title.split(' · ')[1]}</span>
-                    <button className="opacity-40 transition-opacity hover:text-rose-300 group-hover:opacity-100" onClick={() => toggleLab(no)}><X size={10} /></button>
-                  </span>
-                )
-              })}
-            </div>
-          </div>
-        </div>
-      </div>
+                  <button className="btn-ghost !py-1" type="submit">{aiPlan ? '重新生成' : '生成草案'}</button>
+                </div>
+              </form>
+            ) : (
+              <div className="mt-4 grid gap-2 border-t border-line pt-4">
+                {templates.map((item, index) => (
+                  <button key={item.name} className={`btn-ghost flex-col !items-start gap-0.5 ${templateIndex === index ? 'ring-2 ring-inset ring-indigo-400/50' : ''}`}
+                    aria-pressed={templateIndex === index} onClick={() => setTemplateIndex(index)}>
+                    <b className="text-white">{item.name}</b><span className="text-[11px] text-mut">{item.note}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+            {draft && (
+              <div className="mt-4 border-t border-line pt-4">
+                <h4 className="text-[13.5px] font-bold text-white">{draft.title.replace(' · AI 定制', '')} · 草案预览</h4>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  <span className="badge-info">{panel === 'goal' ? draft.totalH : coursePackHours(draft)} 学时</span>
+                  {panel === 'goal' && <span className="badge-ok">依赖校验通过</span>}
+                </div>
+                <div className="mt-3"><CoursePackContents pack={draft} preview /></div>
+                {overLimit && <p className="mt-2 text-[11.5px] text-amber-200">草案超出所选学时上限，请放宽上限后重新生成。</p>}
+                {!empty && <div className="mt-3 rounded-xl border border-amber-400/25 bg-amber-400/[0.06] p-2.5">
+                  <b className="text-[11.5px] text-amber-200">应用前确认</b>
+                  <p className="mt-1 text-[11.5px] text-mut">{changes.length ? changes.join('；') + '。' : '已选知识单元与实验没有变化。'} 课程包名称会更新。</p>
+                </div>}
+                <div className="mt-4 flex justify-end gap-2">
+                  <button className="btn-ghost" onClick={() => setPanel(null)}>取消</button>
+                  <button className="btn-gradient disabled:opacity-50" disabled={Boolean(overLimit)}
+                    onClick={() => applyDraft(draft.title.replace(' · AI 定制', ''), draft.units, draft.labs)}>应用到当前编排</button>
+                </div>
+              </div>
+            )}
+          </section>
+        </div>, document.body
+      )}
     </div>
   )
 }

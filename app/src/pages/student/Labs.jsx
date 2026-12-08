@@ -14,7 +14,8 @@ const stMeta = {
 
 export default function Labs() {
   const nav = useNavigate()
-  const { toast } = useApp()
+  const { toast, coursePacks } = useApp()
+  const availableLabs = new Set([...coursePack.labs, ...coursePacks.filter(pack => pack.releasedAt).flatMap(pack => pack.labs)])
 
   return (
     <div className="animate-fade-up">
@@ -28,7 +29,7 @@ export default function Labs() {
           <p className="text-[11.5px] text-faint">任务 · 工作区 · 提交 —— 点击进入实验详情与 Agent 工作台</p>
         </div>
         <span className="ml-auto text-[12px] text-faint">
-          课程包内 <b className="num text-cyan-300">{coursePack.labs.length}</b> 个 · 全部 <b className="num text-slate-300">{labs.length}</b> 个
+          课程包内 <b className="num text-cyan-300">{availableLabs.size}</b> 个 · 全部 <b className="num text-slate-300">{labs.length}</b> 个
         </span>
       </div>
 
@@ -37,7 +38,7 @@ export default function Labs() {
         {labs.map((l, i) => {
           const e = experiments.find(x => x.no === l.no)
           const st = stMeta[e.st]
-          const inPack = coursePack.labs.includes(l.no)
+          const inPack = availableLabs.has(l.no)
           const ready = l.requires.every(r => unitById(r).status === 'mastered')
           const isRagLab = l.no === 6
           return (
