@@ -7,12 +7,14 @@ import { experiments, me } from '../../data'
 import { coursePack, domains, explore, labs, myWeek, unitById, typeMeta } from '../../knowledge'
 import { Ring, StatCard, Diff, Bar } from '../../components/ui'
 import { useApp } from '../../context'
+import CoursePackContents from '../../components/CoursePackContents'
 
 const expMeta = no => experiments.find(e => e.no === no)
 
 export default function Home() {
   const nav = useNavigate()
-  const { toast } = useApp()
+  const { toast, coursePacks } = useApp()
+  const releasedPacks = coursePacks.filter(pack => pack.releasedAt)
 
   const packUnits = coursePack.units.map(unitById)
   const mastered = packUnits.filter(u => u.status === 'mastered').length
@@ -62,6 +64,18 @@ export default function Home() {
           </div>
         </div>
       </div>
+
+      {releasedPacks.length > 0 && <section className="glass mt-5 p-4" aria-labelledby="released-packs">
+        <h3 id="released-packs" className="mb-3 flex items-center gap-2 text-[14px] font-bold text-white"><Package size={15} className="text-indigo-300" />班级下发课程包</h3>
+        <div className="space-y-2">
+          {releasedPacks.map(pack => <details key={pack.id} className="rounded-xl border border-line px-3 py-2">
+            <summary className="cursor-pointer break-words text-[13px] font-semibold text-white">{pack.name}
+              <span className="ml-2 text-[11.5px] font-normal text-mut">{pack.units.length} 个知识单元 · {pack.labs.length} 个实验</span>
+            </summary>
+            <div className="mt-2"><CoursePackContents pack={pack} linked /></div>
+          </details>)}
+        </div>
+      </section>}
 
       {/* ===== KPI ===== */}
       <div className="mt-5 grid grid-cols-2 gap-3.5 xl:grid-cols-4">
@@ -150,7 +164,7 @@ export default function Home() {
           {/* 未安排的实验 */}
           <p className="mb-2 mt-4 flex items-center gap-1.5 text-[11.5px] text-faint"><Info size={11} /> 老师本学期暂缓的实验（可申请开通）</p>
           <div className="space-y-2">
-            {labs.filter(l => !coursePack.labs.includes(l.no)).map(l => (
+            {labs.filter(l => !coursePack.labs.includes(l.no) && !releasedPacks.some(pack => pack.labs.includes(l.no))).map(l => (
               <div key={l.no} className="flex items-center gap-2.5 rounded-xl border border-dashed border-line p-2.5 opacity-75">
                 <span className="num w-8 shrink-0 rounded-lg bg-white/5 py-0.5 text-center text-[11px] font-bold text-faint">{l.code}</span>
                 <span className="min-w-0 flex-1 truncate text-[12px] text-mut">{l.title.split(' · ')[1]}</span>

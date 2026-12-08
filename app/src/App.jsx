@@ -11,7 +11,6 @@ import Labs from './pages/student/Labs'                       // 课程实验
 import ExperimentDetail from './pages/student/ExperimentDetail'
 import Editor from './pages/student/Editor'                   // 我的智能体
 import Grades from './pages/student/Grades'                   // 成绩与评语
-import JupyterSandbox from './pages/student/JupyterSandbox'  // Jupyter 沙箱
 /* 教师端 */
 import Overview from './pages/teacher/Overview'               // 课堂总览
 import TeacherResources from './pages/teacher/Resources'      // 教学资源
@@ -43,7 +42,6 @@ function Shell() {
         <Route path="/student/exp/:no" element={<ExperimentDetail />} />
         <Route path="/student/editor" element={<Editor />} />
         <Route path="/student/grades" element={<Grades />} />
-        <Route path="/student/jupyter" element={<JupyterSandbox />} />
         {/* ===== 教师端 ===== */}
         <Route path="/teacher" element={<Overview />} />
         <Route path="/teacher/resources" element={<TeacherResources />} />
@@ -55,6 +53,7 @@ function Shell() {
         <Route path="/teacher/profile/:sid" element={<Profile />} />
         <Route path="/teacher/settings" element={<Settings />} />
         {/* ===== 旧地址兼容跳转 ===== */}
+        <Route path="/student/jupyter" element={<Navigate to="/student" replace />} />
         <Route path="/teacher/library" element={<Navigate to="/teacher/resources" replace />} />
         <Route path="/teacher/monitor" element={<Navigate to="/teacher" replace />} />
         <Route path="/teacher/supervision" element={<Navigate to="/teacher" replace />} />
